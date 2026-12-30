@@ -98,8 +98,7 @@ Any picture can be a cover, from an emulator or not: `python3 tools/covers.py pi
 with 256 colors. A picture of another shape is cut at the sides, or the top and bottom.
 
 ## Games
-There are covers for these. Most have a ROM in their releases. One from before 2027 may not have QUIT in its menu yet: a
-build of the current source does, for Jason Rowe's games.
+There are covers for these. Jason Rowe's games have a ROM in their releases, and the newest can all be left with a gamepad.
 
 | | |
 |---|---|
@@ -118,6 +117,7 @@ build of the current source does, for Jason Rowe's games.
 | [Spacewar](https://github.com/jasonfrowe/RP_SpaceWar) | `RP_SpaceWar.rp6502` |
 | [Space Raiders, by Mark Linebaugh](https://github.com/marklinebaugh/RP6502-Space-Raiders) | `raiders.rp6502` |
 | [Star Swarms, by vruumllc](https://github.com/vruumllc/RP6502-Star-Swarms) | `star_swarms.rp6502` |
+| 180, by WojciechGw (its source isn't on GitHub) | `180.rp6502` |
 | [Home Monitor](https://github.com/jasonfrowe/home_monitor) | `homemonitor.rp6502` |
 | [MovieTime](https://github.com/jasonfrowe/MovieTime6502) | `MovieTime.rp6502` |
 | [MusicTime](https://github.com/jasonfrowe/RP6502_MusicTime) | `MusicTime.rp6502` |
