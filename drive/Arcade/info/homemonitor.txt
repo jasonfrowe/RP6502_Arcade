@@ -1,0 +1,3 @@
+title: Home Monitor
+about: Your weather station and the news, at a glance.
+genre: News, weather

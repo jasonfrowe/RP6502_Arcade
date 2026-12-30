@@ -1,0 +1,4 @@
+title: Galaxy
+about: A strange attractor of 6400 points, with music. A: a new galaxy.
+genre: Graphics
+year: 2026

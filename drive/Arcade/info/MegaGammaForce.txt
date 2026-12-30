@@ -1,0 +1,4 @@
+title: Mega Gamma Force
+about: One ship, three weapons, seven attacks, and nine stages with a boss.
+genre: Shooter
+year: 2026

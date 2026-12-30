@@ -1,0 +1,3 @@
+title: MovieTime
+about: Plays movies with sound from the USB drive.
+genre: Movie player

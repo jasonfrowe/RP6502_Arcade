@@ -1,0 +1,4 @@
+title: Mega Chopper II
+about: Operation Northern Lights: back in the chopper, in the snow.
+genre: Rescue
+year: 2026

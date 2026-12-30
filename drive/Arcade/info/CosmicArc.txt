@@ -1,0 +1,4 @@
+title: Cosmic Arc
+about: Fend off the meteors, then beam up the creatures of doomed planets.
+genre: Arcade
+year: 2026

@@ -1,0 +1,13 @@
+# What the Arcade shows. A [section], and then its folders and programs.
+# A path that begins with / is from the drive's root; others are from here.
+
+[Games]
+/Games
+
+[Demos]
+/Demos
+
+[Music & More]
+/MusicTime.rp6502
+/Movies
+/Utility/homemonitor.rp6502

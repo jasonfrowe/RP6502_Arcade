@@ -1,0 +1,4 @@
+title: Star Swarms
+about: They leave the swarm one by one, and dive at you.
+genre: Shooter
+year: 2024

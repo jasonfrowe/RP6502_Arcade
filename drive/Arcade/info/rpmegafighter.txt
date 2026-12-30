@@ -1,0 +1,4 @@
+title: Mega Super Fighter
+about: A dogfight in open space, in waves that keep growing.
+genre: Shooter
+year: 2025

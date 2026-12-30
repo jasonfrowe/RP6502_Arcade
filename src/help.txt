@@ -1,0 +1,12 @@
+Picocomputer Arcade: pick a game with a gamepad.
+
+D-pad, stick   left and right: another game
+               up and down: another section (L1, R1 too)
+A, Start       play
+Y              favorite, or not
+
+Keyboard: arrows, Page Up and Down, Enter, F. Esc quits.
+
+arcade.txt, next to this program, says where the games are.
+To start it at power-on: INSTALL it, then SET BOOT ARCADE.
+It looks in the folder Arcade of the USB drive then.

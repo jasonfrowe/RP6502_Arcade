@@ -1,0 +1,4 @@
+title: Cosmic Arc II
+about: Voyages through the Alpha Ro cluster, where every world has a story.
+genre: Adventure
+year: 2026

@@ -1,0 +1,3 @@
+title: Mega Raider
+about: Escape the data vault: collect the memory shards, reach the exit.
+genre: Platform

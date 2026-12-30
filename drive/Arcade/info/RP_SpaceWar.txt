@@ -1,0 +1,5 @@
+title: Spacewar
+about: Needle against Wedge around a hungry star, in the 1985 style.
+genre: Duel
+year: 2026
+players: 1-2

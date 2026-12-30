@@ -1,0 +1,4 @@
+title: Sopwith
+about: Bomb the factories, mind the oxen, and bring the Camel home.
+genre: Dogfight
+year: 2026

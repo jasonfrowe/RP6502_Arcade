@@ -1,0 +1,3 @@
+title: MusicTime
+about: Plays OPL2 music from the USB drive, and shows every note.
+genre: Music player
