@@ -1,2 +1,5 @@
-# Needs a keyboard
-hide
+title: Colossal Cave Adventure
+about: A road, a small building, and a cave.
+by: Will Crowther, Don Woods
+genre: Adventure
+keyboard

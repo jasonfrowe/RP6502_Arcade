@@ -1,1 +1,5 @@
-title: Raycast
+title: Raycasting
+about: Walk through a maze in 3D.
+by: Grzegorz Rakoczy
+genre: Demo
+keyboard

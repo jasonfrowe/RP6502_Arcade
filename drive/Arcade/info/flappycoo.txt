@@ -1,0 +1,5 @@
+title: Flappy Coo
+about: One button, and a cow with wings.
+by: Rumbledethumps
+genre: Arcade
+keyboard

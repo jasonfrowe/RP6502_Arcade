@@ -46,7 +46,7 @@ def shoot(emulator, rom, lines, info):
     covers.cov(info / f"{rom.stem}.png", info / f"{rom.stem}.cov")
     text = info / f"{rom.stem}.txt"
     if not text.exists():
-        text.write_text(f"title: {rom.stem}\nabout: \ngenre: \nyear: \nplayers: 1\n")
+        text.write_text(f"title: {rom.stem}\nabout: \ngenre: \nyear: \nplayers: 1\nby: \n")
     return None
 
 

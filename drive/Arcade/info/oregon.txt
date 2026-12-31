@@ -1,0 +1,5 @@
+title: The Oregon Trail
+about: 2000 miles to the Willamette Valley.
+by: Oliver Godfrey
+genre: Strategy
+keyboard

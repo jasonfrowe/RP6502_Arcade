@@ -1,0 +1,5 @@
+title: Astro Wing
+about: Six sectors, and a Guardian with a Relic of Power in each.
+genre: Shooter
+year: 2026
+players: 1

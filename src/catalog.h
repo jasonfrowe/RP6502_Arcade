@@ -16,7 +16,8 @@
 typedef struct {
     const char *folder; // Where the ROM is
     const char *file;   // Its name, with .rp6502
-    const char *title, *about, *players, *genre, *year; // "" if not known
+    const char *title, *about, *players, *genre, *year, *by; // "" if not known
+    bool keyboard; // It can't do without one
     bool favorite;
 } item_t;
 

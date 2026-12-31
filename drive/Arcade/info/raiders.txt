@@ -1,5 +1,6 @@
 title: Space Raiders
 about: Stop the raiders before they land.
+by: Mark Linebaugh
 genre: Shooter
 year: 2024
 players: 1-2

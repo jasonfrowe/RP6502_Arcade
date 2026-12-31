@@ -1,4 +1,5 @@
 title: Star Swarms
-about: They leave the swarm one by one, and dive at you.
+about: They leave the swarm, and dive at you.
+by: tonyvr
 genre: Shooter
-year: 2024
+keyboard

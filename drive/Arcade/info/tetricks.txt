@@ -1,0 +1,5 @@
+title: Tetricks
+about: Falling blocks: leave no gaps.
+by: tonyvr
+genre: Puzzle
+keyboard

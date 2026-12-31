@@ -1,1 +1,5 @@
 title: Blockout
+about: Turn the blocks, and fill the pit.
+by: Grzegorz Rakoczy
+genre: Puzzle
+keyboard

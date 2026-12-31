@@ -1,0 +1,4 @@
+title: Star Hopper
+about: Hop from star to star, and shoot what is in the way.
+genre: Shooter
+year: 2026

@@ -74,9 +74,18 @@ static void draw_title(const char *s) {
 
 // ---- Text ----
 
-// Two rows in the middle, broken between words
-static void draw_about(const char *s) {
+// Two rows in the middle, broken between words. Who it's by takes the second
+static void draw_about(const char *s, const char *by) {
     for (uint8_t row = ROW_ABOUT; row <= ROW_ABOUT_2; ++row) {
+        if (*by && row == ROW_ABOUT_2) {
+            uint8_t n = strlen(by);
+            if (n > COLS - 5) n = COLS - 5;
+            begin();
+            uint8_t x = put((COLS - 3 - n) / 2, "By ", 3, DIM);
+            put(x, by, n, GREY);
+            show(row);
+            break;
+        }
         uint8_t n = 0, fits = 0;
         while (*s == ' ') ++s;
         for (;; ++n) {
@@ -104,11 +113,15 @@ void screen_facts(const item_t *it, uint8_t number, uint8_t of) {
     begin();
     const char *const facts[3] = {it->genre, it->year, it->players};
     uint8_t x = 1;
-    for (uint8_t i = 0; i < 3; ++i) {
+    for (uint8_t i = 0; i < (it->keyboard ? 1 : 3); ++i) {
         if (!*facts[i]) continue;
         if (x > 1) x = put(x, " \xFA ", 3, DIM);
         x = put(x, facts[i], 20, i == 2 ? CYAN : GREY);
         if (i == 2) x = put(x, strcmp(facts[2], "1") ? " players" : " player", 8, CYAN);
+    }
+    if (it->keyboard) {
+        if (x > 1) x = put(x, " \xFA ", 3, DIM);
+        put(x, "Needs a keyboard", 16, CYAN);
     }
     char *end = number_to(s, number + 1);
     *end++ = '/';
@@ -123,13 +136,13 @@ void screen_facts(const item_t *it, uint8_t number, uint8_t of) {
 
 void screen_item(const item_t *it, uint8_t number, uint8_t of) {
     draw_title(it->title);
-    draw_about(it->about);
+    draw_about(it->about, it->by);
     screen_facts(it, number, of);
 }
 
 void screen_say(const char *title, const char *about) {
     draw_title(title);
-    draw_about(about);
+    draw_about(about, "");
     begin();
     show(ROW_FACTS);
 }

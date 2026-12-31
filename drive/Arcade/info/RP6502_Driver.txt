@@ -1,1 +1,5 @@
-title: Driver
+title: 6502 Driver
+about: Six roads, one clock, and everybody else is in your way.
+genre: Racing
+year: 2026
+players: 1-2

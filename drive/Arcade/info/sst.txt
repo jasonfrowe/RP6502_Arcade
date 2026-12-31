@@ -1,0 +1,5 @@
+title: Super Star Trek 64+
+about: The computer game, bigger and better.
+by: Don Lekei
+genre: Strategy
+keyboard

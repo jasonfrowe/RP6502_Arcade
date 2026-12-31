@@ -1,1 +1,5 @@
-title: Life
+title: Game of Life
+about: Cells live, die and multiply.
+by: Grzegorz Rakoczy
+genre: Demo
+keyboard

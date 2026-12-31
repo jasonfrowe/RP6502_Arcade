@@ -1,0 +1,5 @@
+title: Sheepdog
+about: One dog, 24 sheep. Bark them into the pen, and mind the wolf.
+genre: Arcade
+year: 2026
+players: 1

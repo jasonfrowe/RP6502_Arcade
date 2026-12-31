@@ -57,6 +57,14 @@ def catalog(folder):
     assert back[4].endswith("3/3"), back  # Each section keeps its place
 
 
+def credits(folder):
+    """Who it's by, and that it needs a keyboard"""
+    drive(folder, ["Games/a", "Games/b"], a="about: One line, and not a second one, as that's for the name\nby: Somebody Else\nkeyboard\ngenre: Test\nplayers: 1-2\n", b="by: X\nplayers: 1\n")
+    a, b = screens(folder, "run 100\nlook\n" + key("right") + "look")
+    assert a[3] == "By Somebody Else" and re.fullmatch(r"Test . Needs a keyboard +Y . 1/2", a[4]), a
+    assert b[3] == "By X" and b[4].startswith("1 player "), b
+
+
 def play(folder):
     drive(folder, ["Games/a", "Games/b", "Games/c", "Demos/d"], "[Games]\n../Games\n[Demos]\n../Demos\n")
     a, b = screens(folder, "run 100\n" + key("left") + key("enter", 150) + "look\n" + key("enter", 150) + key("down") + key("enter", 150) + "look")
@@ -152,7 +160,7 @@ def run(test):
             return e
 
 
-TESTS = (catalog, play, likes, recent, idle, installed, few, many, nothing, compiler)
+TESTS = (catalog, credits, play, likes, recent, idle, installed, few, many, nothing, compiler)
 failed = 0
 with ThreadPoolExecutor(4) as pool:
     for test, error in zip(TESTS, pool.map(run, TESTS)):

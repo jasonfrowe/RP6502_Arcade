@@ -1,0 +1,5 @@
+title: Snake
+about: Eat, grow, and don't bite yourself.
+by: ulften
+genre: Arcade
+keyboard

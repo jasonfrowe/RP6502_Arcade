@@ -95,19 +95,20 @@ void catalog_path(char *path, const item_t *it, const char *end) {
 // Reads its text file. False if it's not to be shown
 static bool describe(item_t *it) {
     static char text[512], path[MAX_PATH]; // Its own text: arcade.txt is in the other one
-    static const char *const names[] = {"title", "about", "players", "genre", "year"};
-    const char **const values[] = {&it->title, &it->about, &it->players, &it->genre, &it->year};
+    static const char *const names[] = {"title", "about", "players", "genre", "year", "by"};
+    const char **const values[] = {&it->title, &it->about, &it->players, &it->genre, &it->year, &it->by};
     catalog_path(path, it, ".txt");
     read_file(path, text, sizeof(text));
     char *at = text, *line;
     while ((line = next_line(&at))) {
         if (*line == '#') continue;
         if (!compare(line, "hide")) return false;
+        if (!compare(line, "keyboard")) it->keyboard = true;
         char *value = strchr(line, ':');
         if (!value) continue;
         *value++ = '\0';
         while (*value == ' ') ++value;
-        for (uint8_t i = 0; i < 5; ++i)
+        for (uint8_t i = 0; i < 6; ++i)
             if (!compare(line, names[i])) *values[i] = keep(value, strlen(value));
     }
     if (!*it->title) it->title = keep(it->file, strlen(it->file) - 7);
@@ -117,7 +118,7 @@ static bool describe(item_t *it) {
 // Adds it where it belongs in the section, by title
 static void add(section_t *s, const char *folder, const char *file) {
     if (item_count == MAX_ITEMS || pool_used + 200 > POOL) return;
-    item_t it = {folder, keep(file, strlen(file)), "", "", "", "", "", false};
+    item_t it = {folder, keep(file, strlen(file)), "", "", "", "", "", "", false, false};
     uint16_t before = pool_used;
     if (!describe(&it)) {
         pool_used = before;

@@ -1,0 +1,5 @@
+title: Star Trader
+about: Buy low, fly far, and sell high.
+by: Dave Kaufman
+genre: Strategy
+keyboard

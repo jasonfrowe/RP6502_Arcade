@@ -1,0 +1,5 @@
+title: Super Star Trek
+about: Find the Klingons before time is up.
+by: Mike Mayfield, Bob Leedom
+genre: Strategy
+keyboard
