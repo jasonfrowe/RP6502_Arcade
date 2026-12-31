@@ -5,7 +5,7 @@ D-pad, stick   left and right: another game
 A, Start       play
 Y              favorite, or not
 
-Keyboard: arrows, Page Up and Down, Enter, F. Esc quits.
+Keyboard: arrows, Page Up and Down, Enter, F. Esc asks whether to quit.
 
 arcade.txt, next to this program, says where the games are.
 To start it at power-on: INSTALL it, then SET BOOT ARCADE.

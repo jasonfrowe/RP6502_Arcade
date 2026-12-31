@@ -11,7 +11,7 @@ Pick a game from the couch, with a gamepad. When you quit the game, you're back 
 | D-pad or stick, up and down; L1, R1 | Up, Down, Page Up, Page Down, Tab | Another section |
 | A or Start | Enter, Space | Play |
 | Y | F | Make it a favorite, or not any more |
-| | Esc | Quit |
+| | Esc | Quit: it asks first |
 
 The favorites have a section of their own, with a heart, and so do the ten programs played last. In the favorites one
 that's let go stays until you leave the section, so you can take it back. After a minute without a touch the covers go by

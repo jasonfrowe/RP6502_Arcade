@@ -33,7 +33,7 @@ def drive(folder, games, arcade="[Games]\n../Games\n", **files):
 
 def screens(folder, script, *args):
     """Each "look" gives the 5 rows of text."""
-    (folder / "s.txt").write_text(script.replace("look", f"dump xram:{TEXT} 400") + "\nrun 60\npress escape\nrun 20\nexpect exit 0\n")
+    (folder / "s.txt").write_text(script.replace("look", f"dump xram:{TEXT} 400") + "\nrun 60\n" + key("escape") + key("right") + "press enter\nrun 20\nexpect exit 0\n")
     r = subprocess.run([BUILD / "Arcade/rp6502-emu", "Arcade.rp6502", "--mute", "--script", "../s.txt", *(["--", *args] if args else [])], cwd=folder / "Arcade",
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stdout[-300:] + r.stderr
@@ -139,12 +139,29 @@ def many(folder):
     assert int(b[4].split()[-1].split("/")[0]) > 20, b
 
 
+def leaving(folder):
+    """Esc asks. It takes a choice to leave: more of Esc, or Enter, only goes back"""
+    drive(folder, ["Games/a", "Games/b"], "[Games]\n../Games\n")
+    script = ["run 100\n" + key("right"), key("escape"), key("escape"), key("escape") * 6, key("escape") + key("enter"), key("escape") + key("right") + key("left") + key("enter"),
+              key("escape") + key("right") + key("escape"), key("escape") + key("f"), "run 3650\n", key("escape")]
+    asks = lambda s: s[3].split() == ["STAY", "QUIT"]
+    looks = screens(folder, "look\n".join(script) + "look")
+    assert [asks(s) for s in looks] == [False, True] + [False] * 5 + [True, False, False], looks
+    assert [s[4].split()[-1] for s in looks if not asks(s)] == ["2/2"] * 6 + ["1/2", "2/2"], looks  # The covers went by, and Esc woke it
+    assert not (folder / "Games/played.dat").exists(), "Enter in the question plays"
+    # A gamepad's B goes back too, and does nothing else
+    pad = "pad 0 connect western sticks\nrun 100\n"
+    b = "pad 0 press b\nrun 4\npad 0 release b\nrun 20\n"
+    assert [asks(s) for s in screens(folder, pad + b + "look\n" + key("escape") + "look\n" + b + "look")] == [False, True, False]
+
+
 def nothing(folder):
     drive(folder, [], None)
     a = screens(folder, "run 60\nlook")[0]
     assert a[4].endswith(" 1/1") and not a[2], a  # Without arcade.txt it shows its own folder, and that's itself
     (folder / "Arcade/arcade.txt").write_text("[Games]\n../Gone\n")
-    assert screens(folder, "run 60\n" + key("enter") + key("right") + "look")[0][2].startswith("arcade.txt says"), "No message"
+    a, b, c = screens(folder, "run 60\n" + key("enter") + key("right") + "look\n" + key("escape") + "look\n" + key("escape") + "look")
+    assert a[2].startswith("arcade.txt says") and b[3].endswith("QUIT") and c == a, (a, b, c)
 
 
 def compiler(_):
@@ -160,7 +177,7 @@ def run(test):
             return e
 
 
-TESTS = (catalog, credits, play, likes, recent, idle, installed, few, many, nothing, compiler)
+TESTS = (catalog, credits, play, likes, recent, idle, installed, few, many, leaving, nothing, compiler)
 failed = 0
 with ThreadPoolExecutor(4) as pool:
     for test, error in zip(TESTS, pool.map(run, TESTS)):

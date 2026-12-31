@@ -33,6 +33,12 @@ static void put_right(const char *s, uint8_t color) {
     put(COLS - 1 - n, s, n, color);
 }
 
+// Black on amber, with a space at each end
+static void put_chosen(uint8_t x, const char *s, uint8_t n) {
+    line[(x - 1) * 2 + 1] = line[(x + n) * 2 + 1] = AMBER << 4;
+    put(x, s, n, AMBER << 4 | BLACK);
+}
+
 static void show(uint8_t row) {
     xram0_write(XRAM(text[0]) + row * (COLS * 2), line, sizeof(line));
 }
@@ -147,6 +153,22 @@ void screen_say(const char *title, const char *about) {
     show(ROW_FACTS);
 }
 
+void screen_ask(bool quit) {
+    draw_title("Quit the Arcade?");
+    draw_about("", "");
+    begin();
+    if (quit) {
+        put(COLS / 2 - 7, "STAY", 4, GREY);
+        put_chosen(COLS / 2 + 3, "QUIT", 4);
+    } else {
+        put_chosen(COLS / 2 - 7, "STAY", 4);
+        put(COLS / 2 + 3, "QUIT", 4, GREY);
+    }
+    show(ROW_ABOUT_2);
+    begin();
+    show(ROW_FACTS);
+}
+
 void screen_tabs(uint8_t section) {
     uint8_t width = 0;
     for (uint8_t i = 0; i < section_count; ++i)
@@ -166,9 +188,7 @@ void screen_tabs(uint8_t section) {
             const char *name = sections[i].name;
             uint8_t n = strlen(name);
             if (i == section) {
-                // Black on amber
-                line[(x - 1) * 2 + 1] = line[(x + n) * 2 + 1] = AMBER << 4;
-                put(x, name, n, AMBER << 4 | BLACK);
+                put_chosen(x, name, n);
             } else {
                 put(x, name, n, GREY);
             }

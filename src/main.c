@@ -91,6 +91,16 @@ static void idle_next(void) {
     idle_section_begin(to < OWN ? OWN : to);
 }
 
+// ---- Esc asks whether to leave. People press it to go back, so it starts on STAY and a second Esc is only that ----
+
+static bool asking, quit;
+
+static void ask(bool to_quit) {
+    asking = true;
+    quit = to_quit;
+    screen_ask(quit);
+}
+
 // Doesn't return, unless it can't be started
 static void play(void) {
     const item_t *it = item();
@@ -131,6 +141,13 @@ static void find_folder(int argc, char **argv) {
     }
 }
 
+static bool any; // Any games
+
+static void show_games(void) {
+    if (any) show_item();
+    else screen_say("No games", "arcade.txt says where they are. It's next to this program: see README.md");
+}
+
 int main(int argc, char **argv) {
     screen_init();
     screen_clock();
@@ -139,13 +156,13 @@ int main(int argc, char **argv) {
     sound_init();
     find_folder(argc, argv);
     catalog_load();
-    bool any = section_count > OWN;
+    any = section_count > OWN;
     if (any) {
         uint8_t from = OWN, place = 0;
         catalog_recall(&from, &place);
         show_section(from, place);
     } else {
-        screen_say("No games", "arcade.txt says where they are. It's next to this program: see README.md");
+        show_games();
     }
 
     uint8_t vsync = RIA.vsync;
@@ -158,12 +175,32 @@ int main(int argc, char **argv) {
         sound_frame(frames);
         screen_clock();
         uint8_t action = input_read(frames);
-        if (action == ACTION_QUIT) return 0;
+        if (asking && action) {
+            idle_frames = 0;
+            if (action == ACTION_PLAY && quit) return 0;
+            if (action == ACTION_LIKE) continue;
+            if (action == ACTION_PLAY || action == ACTION_BACK || action == ACTION_LEAVE) {
+                asking = false;
+                show_games();
+            } else {
+                bool to_quit = action == ACTION_RIGHT || action == ACTION_NEXT;
+                if (to_quit == quit) continue;
+                ask(to_quit);
+            }
+            sound(SOUND_MOVE);
+            continue;
+        }
+        if (action == ACTION_LEAVE && !idle) {
+            sound(SOUND_MOVE);
+            ask(false);
+            continue;
+        }
         if (!any) continue;
         if (!action) {
             idle_frames += frames;
             if (idle_frames >= (idle ? IDLE_EACH : IDLE_AFTER)) {
                 idle_frames = 0;
+                asking = false;
                 idle_next();
             }
             continue;
@@ -172,6 +209,8 @@ int main(int argc, char **argv) {
         if (idle) {
             idle = false;
             show_section(idle_section, idle_place);
+        } else if (action == ACTION_BACK) {
+            continue; // Nowhere to go
         } else if (action == ACTION_PLAY) {
             play();
         } else if (action == ACTION_LIKE) {

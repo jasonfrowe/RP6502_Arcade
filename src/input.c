@@ -31,7 +31,7 @@ static const control_t controls[] = {
     {KEY(HID_KEY_ENTER), ACTION_PLAY, 0},
     {KEY(HID_KEY_SPACE), ACTION_PLAY, 0},
     {KEY(HID_KEY_F), ACTION_LIKE, 0},
-    {KEY(HID_KEY_ESCAPE), ACTION_QUIT, 0}, // Only on the keyboard: from the couch there's no way back
+    {KEY(HID_KEY_ESCAPE), ACTION_LEAVE, 0}, // Only on the keyboard: from the couch there's no way back
     {PAD(0, 0x04), ACTION_LEFT, 9},        // D-pad
     {PAD(0, 0x08), ACTION_RIGHT, 9},
     {PAD(0, 0x01), ACTION_PREVIOUS, 0},
@@ -45,6 +45,7 @@ static const control_t controls[] = {
     {PAD(2, 0x01), ACTION_PLAY, 0}, // A
     {PAD(3, 0x08), ACTION_PLAY, 0}, // Start
     {PAD(2, 0x10), ACTION_LIKE, 0}, // Y
+    {PAD(2, 0x02), ACTION_BACK, 0}, // B
 };
 #define CONTROLS (sizeof(controls) / sizeof(controls[0]))
 
