@@ -3,7 +3,7 @@
 Pick a game from the couch, with a gamepad. When you quit the game, you're back here to pick another. For the
 [Picocomputer 6502](https://picocomputer.github.io/).
 
-![The Arcade](images/Screenshot.png)
+![The Arcade: choosing a game, playing it, and back](images/arcade.gif)
 
 | Gamepad | Keyboard | |
 |---|---|---|
@@ -155,6 +155,7 @@ Some can be played with a gamepad, but Alt+F4 is the way out of most. They come 
 | [River Raid](https://github.com/WojciechGw/port-River-Raid) | WojciechGw | [`riverraid.rp6502`](https://github.com/WojciechGw/port-River-Raid/releases/latest/download/riverraid.rp6502) |
 | [Snake](https://github.com/ulften/snake6502) | ulften | [`snake.rp6502`](https://github.com/ulften/snake6502/releases/latest/download/snake.rp6502) |
 | [Space Invaders](https://github.com/ogodfrey/space-invaders-rp6502) | Oliver Godfrey | [`space-invaders.rp6502`](https://github.com/ogodfrey/space-invaders-rp6502/releases/latest/download/space-invaders.rp6502) |
+| [Spooky Racers](https://happy-ferret.itch.io/spooky-racers) | Happy-Ferret | `spooky.rp6502`, from its page |
 | [Spy vs Spy](https://github.com/WojciechGw/port-Spy-vs-Spy) | WojciechGw | [`spy-vs-spy.rp6502`](https://github.com/WojciechGw/port-Spy-vs-Spy/releases/latest/download/spy-vs-spy.rp6502) |
 | [Star Swarms](https://github.com/vruumllc/RP6502-Star-Swarms) | tonyvr | [`star_swarms.rp6502`](https://github.com/vruumllc/RP6502-Star-Swarms/raw/HEAD/star_swarms_cc65/star_swarms.rp6502) |
 | [Star Trader](https://github.com/rumbledethumps/star-trader) | Dave Kaufman | [`startrader.rp6502`](https://rumbledethumps.github.io/star-trader/startrader/startrader.rp6502) |
@@ -175,7 +176,7 @@ always were.
     python3 tests/run.py
 
 Without arguments, `tools/covers.py` makes the covers in `drive/Arcade/info` from the pictures in `covers/`.
-`tools/release.py` makes the zip for the USB drive.
+`tools/release.py` makes the zip for the USB drive. `tools/make_gif.py` films the GIF above, with the games built in the folders beside this one.
 
 ## Licence
 The Arcade is under the MIT License (`LICENSE`). The big letters are [Barlow](https://github.com/jpt/barlow), under the SIL
