@@ -17,7 +17,8 @@ typedef struct {
     const char *folder; // Where the ROM is. NULL: it's a setting, and the file is its cover in our own ROM
     const char *file;   // Its name, with .rp6502
     const char *title, *about, *players, *genre, *year, *by; // "" if not known
-    bool keyboard; // It can't do without one
+    bool keyboard; // It can't be played without one
+    bool no_exit;  // It's played with a gamepad, but can't be left with one
     bool favorite;
 } item_t;
 

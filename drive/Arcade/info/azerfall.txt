@@ -2,4 +2,4 @@ title: Azerfall
 about: Explore the woods and meet its people.
 by: brentward
 genre: Adventure
-keyboard
+no exit

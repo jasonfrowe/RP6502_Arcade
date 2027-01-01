@@ -2,4 +2,4 @@ title: Target Practice
 about: Aim, breathe, and shoot.
 by: ecdhe
 genre: Shooter
-keyboard
+no exit

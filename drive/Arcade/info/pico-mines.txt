@@ -2,4 +2,4 @@ title: Pico Mines
 about: Find the mines without touching one.
 by: Mokona
 genre: Puzzle
-keyboard
+no exit

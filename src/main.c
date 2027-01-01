@@ -335,7 +335,10 @@ int main(int argc, char **argv) {
         sound_frame(frames);
         screen_clock();
         uint8_t action = input_read(frames);
+        bool reader = nfc_reader();
         if (card_event(frames)) idle_frames = 0;
+        // The way out of some games depends on it. It's only known after the first game is shown
+        if (any && reader != nfc_reader() && !carding && !choosing && !asking) screen_facts(item(), covers_item(), sections[section].count);
         if (carding) {
             if (!action) continue;
             idle_frames = 0;

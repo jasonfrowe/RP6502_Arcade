@@ -2,4 +2,4 @@ title: Spy vs Spy
 about: Two spies, one house, many traps.
 by: WojciechGw
 genre: Strategy
-keyboard
+no exit

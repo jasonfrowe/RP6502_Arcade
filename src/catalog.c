@@ -110,6 +110,7 @@ static bool describe(item_t *it) {
         if (*line == '#') continue;
         if (!compare(line, "hide")) return false;
         if (!compare(line, "keyboard")) it->keyboard = true;
+        if (!compare(line, "no exit")) it->no_exit = true;
         char *value = strchr(line, ':');
         if (!value) continue;
         *value++ = '\0';
@@ -124,7 +125,7 @@ static bool describe(item_t *it) {
 // Adds it where it belongs in the section, by title
 static void add(section_t *s, const char *folder, const char *file) {
     if (item_count == MAX_ITEMS || pool_used + 200 > POOL) return;
-    item_t it = {folder, keep(file, strlen(file)), "", "", "", "", "", "", false, false};
+    item_t it = {folder, keep(file, strlen(file)), "", "", "", "", "", "", false, false, false};
     uint16_t before = pool_used;
     if (!describe(&it)) {
         pool_used = before;
@@ -356,7 +357,7 @@ void catalog_load(void) {
 // ---- The settings: a section of their own, at the end ----
 
 static void set(uint8_t which, const char *cover, const char *title, const char *about, const char *button) {
-    items[MAX_ITEMS + which] = (item_t){NULL, cover, title, about, "", button, "", "", false, false};
+    items[MAX_ITEMS + which] = (item_t){NULL, cover, title, about, "", button, "", "", false, false, false};
 }
 
 void catalog_describe_settings(void) {

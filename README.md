@@ -95,10 +95,12 @@ All lines are optional. There's room for two rows of 38 letters about it. A line
     year: 2026
     players: 1-2
     by: Somebody Else
-    keyboard
 
-`by` shows who made it, in place of the second row. `keyboard` is for what can't be played, or left, with a gamepad alone: it says
-"Needs a keyboard".
+`by` shows who made it, in place of the second row. Two more lines, for games that don't do all with a gamepad:
+
+- `keyboard`: it can't be played without one. It says "Keyboard game".
+- `no exit`: it's played with a gamepad, but can't be left with one. It says "Exit: Arcade card" if there's an NFC
+  reader, and "Exit: Alt+F4" if not.
 
 ### The cover: MyGame.cov
 The emulator can take the picture. It comes with the [Picocomputer's tools](https://picocomputer.github.io/), as
@@ -154,39 +156,46 @@ There are covers for these. Jason Rowe's games have a ROM in their releases, and
 | [MovieTime](https://github.com/jasonfrowe/MovieTime6502) | `MovieTime.rp6502` |
 | [MusicTime](https://github.com/jasonfrowe/RP6502_MusicTime) | `MusicTime.rp6502` |
 
-### Games by others, which need a keyboard
-Some can be played with a gamepad, but Alt+F4 is the way out of most. They come from the
-[Picocomputer's Arcade page](https://picocomputer.github.io/arcade.html), which has more, and where you can play them in a browser.
-**Two are called `trek.rp6502`**: give them the names below, or they get no cover.
+### Games by others
+They come from the [Picocomputer's Arcade page](https://picocomputer.github.io/arcade.html), which has more, and where you
+can play them in a browser.
+
+**With a gamepad.** None has a way out on it in the game: that's the [Arcade's card](#nfc-cards), or Alt+F4.
+
+| | By | ROM |
+|---|---|---|
+| [8-Bit Dance Party](https://github.com/rumbledethumps/8bitdanceparty) | Machete, Linus, Paul Fiscarelli | [`danceparty.rp6502`](https://rumbledethumps.github.io/8bitdanceparty/danceparty/danceparty.rp6502) |
+| [Attack of the PETSCII Robots](https://github.com/rumbledethumps/PETSCII-Robots) | David Murray | [`robots.rp6502`](https://rumbledethumps.github.io/PETSCII-Robots/robots/robots.rp6502) |
+| [Azerfall](https://github.com/brentward/azerfall) | brentward | [`azerfall.rp6502`](https://brentward.github.io/azerfall/azerfall/azerfall.rp6502) |
+| [Bad Apple!!](https://github.com/rumbledethumps/badapple) | Rumbledethumps | [`badapple.rp6502`](https://rumbledethumps.github.io/badapple/badapple/badapple.rp6502) |
+| [Dig Dug](https://github.com/rumbledethumps/DigDug_cpp_rp6502) | the1Domo | [`digdug.rp6502`](https://rumbledethumps.github.io/DigDug_cpp_rp6502/digdug/digdug.rp6502) |
+| [Flappy Coo](https://github.com/picocomputer/flappycoo) | Rumbledethumps | [`flappycoo.rp6502`](https://github.com/picocomputer/flappycoo/releases/latest/download/flappycoo.rp6502) |
+| [Fort Apocalypse](https://github.com/rumbledethumps/FortApocalypse) | Steve Hales | [`fort.rp6502`](https://github.com/rumbledethumps/FortApocalypse/releases/latest/download/fort.rp6502) |
+| [Pico Mines](https://github.com/Mokona/rp6502-pico-mines) | Mokona | [`pico-mines.rp6502`](https://github.com/Mokona/rp6502-pico-mines/releases/latest/download/pico-mines.rp6502) |
+| [Quarry](https://github.com/rumbledethumps/quarry) | Rumbledethumps | [`quarry.rp6502`](https://rumbledethumps.github.io/quarry/quarry/quarry.rp6502) |
+| [Space Invaders](https://github.com/ogodfrey/space-invaders-rp6502) | Oliver Godfrey | [`space-invaders.rp6502`](https://github.com/ogodfrey/space-invaders-rp6502/releases/latest/download/space-invaders.rp6502) |
+| [Spooky Racers](https://happy-ferret.itch.io/spooky-racers) | Happy-Ferret | `spooky.rp6502`, from its page |
+| [Spy vs Spy](https://github.com/WojciechGw/port-Spy-vs-Spy) | WojciechGw | [`spy-vs-spy.rp6502`](https://github.com/WojciechGw/port-Spy-vs-Spy/releases/latest/download/spy-vs-spy.rp6502) |
+| [Target Practice](https://github.com/ecdhe42/TargetPracticePC6502) | ecdhe | [`target_practice.rp6502`](https://ecdhe42.github.io/TargetPracticePC6502/target_practice/target_practice.rp6502) |
+
+**With a keyboard.** Alt+F4 is the way out of any. **Two are called `trek.rp6502`**: give them the names below, or they get
+no cover.
 
 | | By | ROM |
 |---|---|---|
 | 180 | WojciechGw | `180.rp6502` |
-| [8-Bit Dance Party](https://github.com/rumbledethumps/8bitdanceparty) | Machete, Linus, Paul Fiscarelli | [`danceparty.rp6502`](https://rumbledethumps.github.io/8bitdanceparty/danceparty/danceparty.rp6502) |
 | [Asteroids](https://github.com/grakoczy/RP6502-asteroids-llvm-mos) | Grzegorz Rakoczy | [`asteroids.rp6502`](https://github.com/grakoczy/RP6502-asteroids-llvm-mos/raw/HEAD/asteroids.rp6502) |
-| [Attack of the PETSCII Robots](https://github.com/rumbledethumps/PETSCII-Robots) | David Murray | [`robots.rp6502`](https://rumbledethumps.github.io/PETSCII-Robots/robots/robots.rp6502) |
-| [Azerfall](https://github.com/brentward/azerfall) | brentward | [`azerfall.rp6502`](https://brentward.github.io/azerfall/azerfall/azerfall.rp6502) |
-| [Bad Apple!!](https://github.com/rumbledethumps/badapple) | Rumbledethumps | [`badapple.rp6502`](https://rumbledethumps.github.io/badapple/badapple/badapple.rp6502) |
 | [Blockout](https://github.com/grakoczy/RP6502-Blockout-llvm-mos) | Grzegorz Rakoczy | [`blockout.rp6502`](https://github.com/grakoczy/RP6502-Blockout-llvm-mos/releases/latest/download/blockout.rp6502) |
 | [Colossal Cave Adventure](https://github.com/picocomputer/examples) | Will Crowther, Don Woods | [`adventure.rp6502`](https://picocomputer.github.io/examples/adventure/adventure.rp6502) |
-| [Dig Dug](https://github.com/rumbledethumps/DigDug_cpp_rp6502) | the1Domo | [`digdug.rp6502`](https://rumbledethumps.github.io/DigDug_cpp_rp6502/digdug/digdug.rp6502) |
-| [Flappy Coo](https://github.com/picocomputer/flappycoo) | Rumbledethumps | [`flappycoo.rp6502`](https://github.com/picocomputer/flappycoo/releases/latest/download/flappycoo.rp6502) |
-| [Fort Apocalypse](https://github.com/rumbledethumps/FortApocalypse) | Steve Hales | [`fort.rp6502`](https://github.com/rumbledethumps/FortApocalypse/releases/latest/download/fort.rp6502) |
 | [Game of Life](https://github.com/grakoczy/picocomputer-game-of-life) | Grzegorz Rakoczy | [`life.rp6502`](https://github.com/grakoczy/picocomputer-game-of-life/raw/HEAD/media/life.rp6502) |
-| [Pico Mines](https://github.com/Mokona/rp6502-pico-mines) | Mokona | [`pico-mines.rp6502`](https://github.com/Mokona/rp6502-pico-mines/releases/latest/download/pico-mines.rp6502) |
-| [Quarry](https://github.com/rumbledethumps/quarry) | Rumbledethumps | [`quarry.rp6502`](https://rumbledethumps.github.io/quarry/quarry/quarry.rp6502) |
 | [Raycasting](https://github.com/grakoczy/RP6502-raycasting-llvm-mos) | Grzegorz Rakoczy | [`raycast.rp6502`](https://github.com/grakoczy/RP6502-raycasting-llvm-mos/releases/latest/download/raycast.rp6502) |
 | [Real-Time Star Trek](https://github.com/rumbledethumps/real-time-star-trek) | Martin | [`realtimestartrek.rp6502`](https://rumbledethumps.github.io/real-time-star-trek/trek/trek.rp6502) |
 | [River Raid](https://github.com/WojciechGw/port-River-Raid) | WojciechGw | [`riverraid.rp6502`](https://github.com/WojciechGw/port-River-Raid/releases/latest/download/riverraid.rp6502) |
 | [Snake](https://github.com/ulften/snake6502) | ulften | [`snake.rp6502`](https://github.com/ulften/snake6502/releases/latest/download/snake.rp6502) |
-| [Space Invaders](https://github.com/ogodfrey/space-invaders-rp6502) | Oliver Godfrey | [`space-invaders.rp6502`](https://github.com/ogodfrey/space-invaders-rp6502/releases/latest/download/space-invaders.rp6502) |
-| [Spooky Racers](https://happy-ferret.itch.io/spooky-racers) | Happy-Ferret | `spooky.rp6502`, from its page |
-| [Spy vs Spy](https://github.com/WojciechGw/port-Spy-vs-Spy) | WojciechGw | [`spy-vs-spy.rp6502`](https://github.com/WojciechGw/port-Spy-vs-Spy/releases/latest/download/spy-vs-spy.rp6502) |
 | [Star Swarms](https://github.com/vruumllc/RP6502-Star-Swarms) | tonyvr | [`star_swarms.rp6502`](https://github.com/vruumllc/RP6502-Star-Swarms/raw/HEAD/star_swarms_cc65/star_swarms.rp6502) |
 | [Star Trader](https://github.com/rumbledethumps/star-trader) | Dave Kaufman | [`startrader.rp6502`](https://rumbledethumps.github.io/star-trader/startrader/startrader.rp6502) |
 | [Super Star Trek](https://github.com/picocomputer/examples) | Mike Mayfield, Bob Leedom | [`superstartrek.rp6502`](https://picocomputer.github.io/examples/trek/trek.rp6502) |
 | [Super Star Trek 64+](https://github.com/rumbledethumps/sst) | Don Lekei | [`sst.rp6502`](https://rumbledethumps.github.io/sst/sst/sst.rp6502) |
-| [Target Practice](https://github.com/ecdhe42/TargetPracticePC6502) | ecdhe | [`target_practice.rp6502`](https://ecdhe42.github.io/TargetPracticePC6502/target_practice/target_practice.rp6502) |
 | [Tetricks](https://github.com/vruumllc/RP6502-Tetricks) | tonyvr | [`tetricks.rp6502`](https://github.com/vruumllc/RP6502-Tetricks/raw/HEAD/tetricks_llvm-mos/tetricks.rp6502) |
 | [The Oregon Trail](https://github.com/ogodfrey/OTrail-rp6502) | Oliver Godfrey | [`oregon.rp6502`](https://github.com/ogodfrey/OTrail-rp6502/releases/latest/download/oregon.rp6502) |
 

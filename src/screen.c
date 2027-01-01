@@ -4,6 +4,7 @@
 #include <time.h>
 
 #include "font.h"
+#include "nfc.h"
 #include "xram.h"
 
 enum { CLEAR, WHITE, GREY, AMBER, CYAN, DIM, BLACK, RED };
@@ -117,28 +118,41 @@ static char *number_to(char *to, uint8_t n) {
 
 void screen_facts(const item_t *it, uint8_t number, uint8_t of) {
     char s[12];
-    begin();
-    const char *const facts[3] = {it->genre, it->year, it->players};
-    uint8_t x = 1;
-    for (uint8_t i = 0; i < (it->keyboard ? 1 : 3); ++i) {
-        if (!*facts[i]) continue;
-        if (x > 1) x = put(x, " \xFA ", 3, DIM);
-        x = put(x, facts[i], 20, i == 2 ? CYAN : GREY);
-        if (i == 2) x = put(x, strcmp(facts[2], "1") ? " players" : " player", 8, CYAN);
-    }
-    if (it->keyboard) {
-        if (x > 1) x = put(x, " \xFA ", 3, DIM);
-        put(x, "Needs a keyboard", 16, CYAN);
-    }
     char *end = number_to(s, number + 1);
     *end++ = '/';
     number_to(end, of);
+    uint8_t right = COLS - 3 - strlen(s); // The heart
+    uint8_t room = right - (it->favorite || !it->folder ? 2 : 4);
+
+    const char *facts[4] = {it->genre, it->year, it->players, ""};
+    if (it->keyboard) {
+        facts[1] = facts[2] = "";
+        facts[3] = "Keyboard game";
+    } else if (it->no_exit) {
+        facts[3] = nfc_reader() ? "Exit: Arcade card" : "Exit: Alt+F4";
+    }
+    const char *const players = strcmp(facts[2], "1") ? " players" : " player";
+    // If there's no room for all, some go: the year first. The last one stays
+    const uint8_t going[] = {1, it->no_exit ? 2 : 0, it->no_exit ? 0 : 2};
+    for (uint8_t n = 0;; ++n) {
+        uint8_t width = 0;
+        for (uint8_t i = 0; i < 4; ++i)
+            if (*facts[i]) width += (width ? 3 : 0) + strlen(facts[i]) + (i == 2 ? strlen(players) : 0);
+        if (width <= room || n == sizeof(going)) break;
+        facts[going[n]] = "";
+    }
+    begin();
+    uint8_t x = 1;
+    for (uint8_t i = 0; i < 4; ++i) {
+        if (!*facts[i]) continue;
+        if (x > 1) x = put(x, " \xFA ", 3, DIM);
+        x = put(x, facts[i], 20, i < 2 ? GREY : CYAN);
+        if (i == 2) x = put(x, players, 8, CYAN);
+    }
     put_right(s, DIM);
-    // The heart, and until it's lit the button for it
-    x = COLS - 3 - strlen(s);
-    if (!it->folder) {} // A setting has none
-    else if (it->favorite) put(x, "\x03", 1, RED);
-    else put(x - 2, "Y \x03", 3, DIM);
+    // The heart, and until it's lit the button for it. A setting has none
+    if (it->favorite) put(right, "\x03", 1, RED);
+    else if (it->folder) put(right - 2, "Y \x03", 3, DIM);
     show(ROW_FACTS);
 }
 

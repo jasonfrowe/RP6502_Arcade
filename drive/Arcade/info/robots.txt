@@ -2,4 +2,4 @@ title: Attack of the PETSCII Robots
 about: Search, shoot, and stop the robots.
 by: David Murray
 genre: Action
-keyboard
+no exit

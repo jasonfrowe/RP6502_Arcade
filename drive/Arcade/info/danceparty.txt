@@ -2,4 +2,4 @@ title: 8-Bit Dance Party
 about: Music and pictures, 8-bit style.
 by: Machete, Linus, Paul Fiscarelli
 genre: Demo
-keyboard
+no exit

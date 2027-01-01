@@ -70,11 +70,24 @@ def catalog(folder):
 
 
 def credits(folder):
-    """Who it's by, and that it needs a keyboard"""
+    """Who it's by, and that it's a keyboard game"""
     drive(folder, ["Games/a", "Games/b"], a="about: One line, and not a second one, as that's for the name\nby: Somebody Else\nkeyboard\ngenre: Test\nplayers: 1-2\n", b="by: X\nplayers: 1\n")
     a, b = screens(folder, "run 100\nlook\n" + key("right") + "look")
-    assert a[3] == "By Somebody Else" and re.fullmatch(r"Test . Needs a keyboard +Y . 1/2", a[4]), a
+    assert a[3] == "By Somebody Else" and re.fullmatch(r"Test . Keyboard game +Y . 1/2", a[4]), a
     assert b[3] == "By X" and b[4].startswith("1 player "), b
+
+
+def ways_out(folder):
+    """Played with a gamepad, and left with the card if there's a reader. What's no room for goes, but not that"""
+    more = dict(a="genre: Test\nno exit\n", b="genre: Adventure\nyear: 1999\nplayers: 1-2\nno exit\n", c="genre: Adventure\nyear: 1999\nplayers: 1-2\n")
+    with_reader(folder, ["Games/a", "Games/b", "Games/c"], **more)
+    right = key("right")
+    a, b, c, gone = screens(folder, "run 100\nlook\n" + right + "look\n" + right + "look\n" + right + "poke fake_state 3\nrun 5\nlook")
+    for look, text in ((a, "Test . Exit: Arcade card"), (b, "Adventure . Exit: Arcade card"), (c, "Adventure . 1999 . 1-2 players"), (gone, "Test . Exit: Alt.F4")):
+        assert re.fullmatch(text + " +Y . [123]/3", look[4]), look
+    drive(folder / "none", ["Games/a", "Games/b"], **more)
+    a, b = screens(folder / "none", "run 100\nlook\n" + right + "look")
+    assert re.fullmatch("Test . Exit: Alt.F4 +Y . 1/2", a[4]) and re.fullmatch("Adventure . Exit: Alt.F4 +Y . 2/2", b[4]), (a, b)
 
 
 def play(folder):
@@ -301,7 +314,7 @@ def run(test):
             return f"line {traceback.extract_tb(e.__traceback__)[1].lineno}: {e}"
 
 
-TESTS = (catalog, credits, play, likes, recent, idle, installed, few, many, leaving, nothing, menu, settings, writing, tapping, compiler)
+TESTS = (catalog, credits, ways_out, play, likes, recent, idle, installed, few, many, leaving, nothing, menu, settings, writing, tapping, compiler)
 failed = 0
 with ThreadPoolExecutor(4) as pool:
     for test, error in zip(TESTS, pool.map(run, TESTS)):

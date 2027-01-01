@@ -3,4 +3,4 @@ about: Karts, pumpkins and Halloween tracks.
 by: Happy-Ferret
 genre: Racing
 year: 2026
-keyboard
+no exit
