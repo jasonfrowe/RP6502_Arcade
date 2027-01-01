@@ -9,13 +9,38 @@ Pick a game from the couch, with a gamepad. When you quit the game, you're back 
 |---|---|---|
 | D-pad or stick, left and right | Left, Right | Another game |
 | D-pad or stick, up and down; L1, R1 | Up, Down, Page Up, Page Down, Tab | Another section |
-| A or Start | Enter, Space | Play |
+| A | Enter, Space | Play |
+| Start | M | The game's menu: favorite, and its NFC card |
 | Y | F | Make it a favorite, or not any more |
 | | Esc | Quit: it asks first |
 
 The favorites have a section of their own, with a heart, and so do the ten programs played last. In the favorites one
 that's let go stays until you leave the section, so you can take it back. After a minute without a touch the covers go by
 by themselves; any control brings back what you had chosen, and does nothing else.
+
+## Settings
+The gear after the last section. Left and right go through them, and A changes one:
+
+| | |
+|---|---|
+| Arcade card | Writes an NFC card that brings you back to the Arcade. It's there if the Picocomputer knows NFC readers |
+| Sounds | Turns the menu's sounds on or off. The games have their own |
+| Clear favorites | Takes the heart off all games. It asks first |
+| Clear recent | Forgets what was played last. It asks first |
+
+## NFC cards
+With an [NFC reader](https://picocomputer.github.io/pico.html#near-field-communications-nfc) on the Picocomputer, a tap of a
+card starts its game, from the Arcade or from any other program. Press Start on a game for its menu, and choose **Write an
+NFC card**. If a card is on the reader already, it asks you to take that one away first, so you don't
+lose what's on it; then hold up the card to write. What was on that one is replaced. NTAG215 cards are a good choice.
+
+**Arcade card**, in the [settings](#settings), writes a card that brings you back here from any game, also one that has no way out. The game
+ends at once, as if you'd pulled its cartridge.
+
+- A game started by a card in the Arcade comes back here when you quit it. If you tap it inside another game it's the
+  Picocomputer that starts it, and it ends at the monitor: tap the Arcade's card instead.
+- The card holds the ROM's folder and name. Move or rename the ROM, and write it again.
+- A new reader has to be found once: `set nfc 2` on the monitor.
 
 ## Set it up
 1. Unzip `Arcade.zip`, from the [releases](https://github.com/jasonfrowe/RP6502_Arcade/releases), at the root of the USB
@@ -27,7 +52,7 @@ by themselves; any control brings back what you had chosen, and does nothing els
 ### arcade.txt
 A `[section]`, and then its folders and programs. A path that begins with `/` is from the drive's root; others are from
 the Arcade's own folder. A section with nothing in it isn't shown. At most 8 sections, and 200 programs in all. A line `sound: off` before the first section turns off the
-menu's sounds.
+menu's sounds, until they're changed in the settings.
 
     [Games]
     /Games
@@ -35,7 +60,7 @@ menu's sounds.
     /MusicTime.rp6502
     /Movies
 
-The Arcade keeps its own files next to it: `favorites.txt`, `recent.txt` and `last.dat`. A program that's gone from the
+The Arcade keeps its own files next to it: `favorites.txt`, `recent.txt`, `last.dat` and `settings.txt`. A program that's gone from the
 drive is left out of the first two the next time they're written.
 
 ### Start it at power-on

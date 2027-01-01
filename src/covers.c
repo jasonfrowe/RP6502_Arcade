@@ -23,7 +23,6 @@ typedef struct {
     uint8_t state;
     bool bright;       // As its palette is now
     uint16_t done;     // Bytes of the picture
-    uint16_t colors[2][256]; // Dark, bright
 } slot_t;
 static slot_t slots[SLOTS];
 
@@ -45,10 +44,25 @@ static bool exists(uint16_t place) {
     return endless || (place >= MAX_ITEMS && place < MAX_ITEMS + count);
 }
 
-static void set_palette(uint8_t i, const uint16_t *colors) {
-    unsigned at = XRAM(cover_palette[0]) + i * 512u;
-    if (colors) xram0_write(at, colors, 512);
-    else xram0_set(at, 0, 512);
+static void clear_palette(uint8_t i) {
+    xram0_set(XRAM(cover_palette[0]) + i * 512u, 0, 512);
+}
+
+static void set_palette(uint8_t i, bool bright) {
+    RIA.addr0 = XRAM(cover_colors[0]) + i * 512u;
+    RIA.step0 = 1;
+    RIA.addr1 = XRAM(cover_palette[0]) + i * 512u;
+    RIA.step1 = 1;
+    for (uint8_t n = 0;; ++n) {
+        uint16_t c = RIA.rw0;
+        c |= (uint16_t)RIA.rw0 << 8;
+        if (n == FRAME) c = RGB(20, 20, 24);
+        // A third as bright: a quarter and an eighth
+        if (!bright) c = ((c >> 2 & RGB(7, 7, 7)) + (c >> 3 & RGB(3, 3, 3) & ~0x20)) | 0x20;
+        RIA.rw1 = c;
+        RIA.rw1 = c >> 8;
+        if (n == 255) break;
+    }
 }
 
 static void put(uint8_t i, int16_t x) {
@@ -75,12 +89,12 @@ static void arrange(void) {
             s->place = place;
             s->state = exists(place) ? WAITING : EMPTY;
             s->bright = false;
-            set_palette(i, NULL);
+            clear_palette(i);
         }
         bool bright = place == middle;
         if (s->state == READY && bright != s->bright) {
             s->bright = bright;
-            set_palette(i, s->colors[bright]);
+            set_palette(i, bright);
         }
         put(i, (int16_t)(place - middle) * STEP + offset + (320 - COVER_W) / 2);
     }
@@ -97,7 +111,7 @@ void covers_init(void) {
             .xram_palette_ptr = XRAM(cover_palette[0]) + i * 512u,
         };
         unsigned at = XRAM(cover_config[0]) + i * sizeof(c);
-        set_palette(i, NULL);
+        clear_palette(i);
         xram0_write(at, &c, sizeof(c));
         xreg_vga_mode3(MODE3_8BPP, at, i, COVER_Y, COVER_Y + COVER_H);
     }
@@ -164,7 +178,7 @@ static void open_none(void) {
 }
 
 static bool read_colors(slot_t *s) {
-    return fd >= 0 && read(fd, s->colors[1], 512) == 512;
+    return fd >= 0 && read_xram(XRAM(cover_colors[0]) + (s - slots) * 512u, 512, fd) == 512;
 }
 
 bool covers_load(void) {
@@ -172,19 +186,12 @@ bool covers_load(void) {
     if (!reading) {
         slot_t *s = next_waiting();
         if (!s) return false;
-        catalog_path(path, &items[list[item_at(s->place)]], ".cov");
-        fd = open(path, O_RDONLY);
+        const item_t *it = &items[list[item_at(s->place)]];
+        if (it->folder) catalog_path(path, it, ".cov");
+        fd = open(it->folder ? path : it->file, O_RDONLY);
         if (!read_colors(s)) {
             open_none();
             read_colors(s);
-        }
-        s->colors[1][FRAME] = RGB(20, 20, 24);
-        for (uint8_t i = 0;; ++i) {
-            // A third as bright: a quarter and an eighth
-            uint16_t c = s->colors[1][i];
-            s->colors[0][i] = (c >> 2 & RGB(7, 7, 7)) + (c >> 3 & RGB(3, 3, 3) & ~0x20);
-            s->colors[0][i] |= 0x20;
-            if (i == 255) break;
         }
         s->state = READING;
         s->done = 0;
@@ -199,7 +206,7 @@ bool covers_load(void) {
         stop_reading();
         s->state = READY;
         s->bright = s->place == middle;
-        set_palette(i, s->colors[s->bright]);
+        set_palette(i, s->bright);
     }
     return true;
 }

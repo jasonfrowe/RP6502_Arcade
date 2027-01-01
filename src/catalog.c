@@ -8,9 +8,9 @@
 #define ATTR_HIDDEN 0x02
 #define ATTR_FOLDER 0x10
 
-item_t items[MAX_ITEMS];
-section_t sections[MAX_SECTIONS];
-uint8_t section_count;
+item_t items[MAX_ITEMS + SETTINGS];
+section_t sections[MAX_SECTIONS + 1];
+uint8_t section_count, games_end;
 bool silent;
 
 static uint8_t item_count;
@@ -24,7 +24,9 @@ static uint16_t pool_used;
 
 static char base[MAX_PATH]; // The folder of this program, with a / at the end, or ""
 
-static char text[2048]; // For the files, one at a time
+char scratch[SCRATCH];
+#define TEXT 2048
+#define text scratch // For the files, one at a time
 
 static uint8_t lower(char c) {
     return c >= 'A' && c <= 'Z' ? c + 32 : c;
@@ -36,6 +38,10 @@ static int8_t compare(const char *a, const char *b) {
         if (x != y) return x < y ? -1 : 1;
         if (!x) return 0;
     }
+}
+
+bool catalog_same(const char *a, const char *b) {
+    return !compare(a, b);
 }
 
 static const char *keep(const char *s, uint16_t n) {
@@ -94,12 +100,12 @@ void catalog_path(char *path, const item_t *it, const char *end) {
 
 // Reads its text file. False if it's not to be shown
 static bool describe(item_t *it) {
-    static char text[512], path[MAX_PATH]; // Its own text: arcade.txt is in the other one
+    static char own[512], path[MAX_PATH]; // arcade.txt is in the other one
     static const char *const names[] = {"title", "about", "players", "genre", "year", "by"};
     const char **const values[] = {&it->title, &it->about, &it->players, &it->genre, &it->year, &it->by};
     catalog_path(path, it, ".txt");
-    read_file(path, text, sizeof(text));
-    char *at = text, *line;
+    read_file(path, own, sizeof(own));
+    char *at = own, *line;
     while ((line = next_line(&at))) {
         if (*line == '#') continue;
         if (!compare(line, "hide")) return false;
@@ -175,7 +181,7 @@ static bool is_at(const item_t *it, const char *line) {
 
 static uint8_t load_list(const char *name, uint8_t *list, uint8_t max) {
     uint8_t count = 0;
-    read_file(folder_of(name), text, sizeof(text));
+    read_file(folder_of(name), text, TEXT);
     char *at = text, *line;
     while (count < max && (line = next_line(&at))) {
         if (!*line) continue;
@@ -197,7 +203,7 @@ static bool save_list(const char *name, const uint8_t *list, uint8_t count, bool
         const char *const parts[] = {without_drive(it->folder), "/", it->file, "\n"};
         for (uint8_t i = 0; i < 4; ++i) {
             uint16_t length = strlen(parts[i]);
-            if (n + length >= sizeof(text)) return false;
+            if (n + length >= TEXT) return false;
             memcpy(text + n, parts[i], length);
             n += length;
         }
@@ -243,6 +249,61 @@ static void load_lists(void) {
     sections[RECENT].count = load_list("recent.txt", recent, MAX_RECENT);
 }
 
+bool catalog_card(char *to, uint16_t size, const item_t *it) {
+    const char *folder = without_drive(it->folder);
+    if (strlen(folder) + strlen(it->file) + 4 > size) return false;
+    strcpy(to, "\"");
+    strcat(to, folder);
+    strcat(to, "/");
+    strcat(to, it->file);
+    strcat(to, "\"");
+    return true;
+}
+
+const item_t *catalog_find(const char *path, uint8_t *section) {
+    for (uint8_t s = OWN; s < games_end; ++s) {
+        for (uint8_t i = 0; i < sections[s].count; ++i) {
+            const item_t *it = &items[sections[s].list[i]];
+            const char *at = without_drive(path), *name = strrchr(at, '/');
+            uint16_t n = name - at;
+            if (!name || compare(name + 1, it->file)) continue;
+            at = without_drive(it->folder);
+            if (strlen(at) != n) continue;
+            const char *from = without_drive(path);
+            while (n && lower(*at) == lower(*from)) ++at, ++from, --n;
+            if (n) continue;
+            *section = s;
+            return it;
+        }
+    }
+    return NULL;
+}
+
+bool catalog_locate(char *to, const char *path) {
+    f_stat_t there;
+    char *colon = strchr(base, ':');
+    to[0] = '\0';
+    if (strchr(path, ':')) {
+        append(to, path, strlen(path));
+        return *path == ':' || f_stat(to, &there) >= 0;
+    }
+    // This program's drive first, and then the others as the firmware does
+    for (uint8_t drive = 0; drive <= 10; ++drive) {
+        to[0] = '\0';
+        if (!drive) {
+            if (!colon) continue;
+            append(to, base, colon - base + 1);
+        } else {
+            append(to, "MSC0:", 5);
+            to[3] += drive - 1;
+        }
+        if (*path != '/') append(to, "/", 1);
+        append(to, path, strlen(path));
+        if (f_stat(to, &there) >= 0) return !(there.fattrib & ATTR_FOLDER);
+    }
+    return false;
+}
+
 bool catalog_at(const char *folder) {
     f_stat_t there;
     base[0] = '\0';
@@ -258,7 +319,7 @@ void catalog_load(void) {
 
     char *at = text, *line;
     const char *path = folder_of("arcade.txt");
-    if (!read_file(path, text, sizeof(text))) strcpy(text, "[Games]\n.\n");
+    if (!read_file(path, text, TEXT)) strcpy(text, "[Games]\n.\n");
     section_t *s = NULL;
     while ((line = next_line(&at))) {
         uint16_t n = strlen(line);
@@ -292,12 +353,58 @@ void catalog_load(void) {
     load_lists();
 }
 
+// ---- The settings: a section of their own, at the end ----
+
+static void set(uint8_t which, const char *cover, const char *title, const char *about, const char *button) {
+    items[MAX_ITEMS + which] = (item_t){NULL, cover, title, about, "", button, "", "", false, false};
+}
+
+void catalog_describe_settings(void) {
+    bool favorites = false;
+    for (uint8_t i = 0; i < item_count; ++i) favorites |= items[i].favorite;
+    bool played = sections[RECENT].count;
+    set(SETTING_CARD, "ROM:card.cov", "Arcade card", "Write an NFC card that brings you back here from any game", "A: write");
+    set(SETTING_SOUND, "ROM:sound.cov", silent ? "Sounds: off" : "Sounds: on", "The sounds of this menu. The games have their own", "A: change");
+    set(SETTING_FAVORITES, "ROM:hearts.cov", "Clear favorites", favorites ? "Takes the heart off all games" : "There are none", favorites ? "A: clear" : "");
+    set(SETTING_RECENT, "ROM:recent.cov", "Clear recent", played ? "Forgets what was played last" : "There are none", played ? "A: clear" : "");
+}
+
+void catalog_settings(bool cards) {
+    static uint8_t list[SETTINGS];
+    for (uint8_t i = 0; i < SETTINGS; ++i) list[i] = MAX_ITEMS + i;
+    games_end = section_count;
+    sections[section_count++] = (section_t){"\x0F", list + !cards, SETTINGS - !cards};
+    read_file(folder_of("settings.txt"), text, TEXT);
+    char *at = text, *line;
+    while ((line = next_line(&at))) {
+        if (!compare(line, "sound: on")) silent = false;
+        if (!compare(line, "sound: off")) silent = true;
+    }
+    catalog_describe_settings();
+}
+
+void catalog_silence(bool to) {
+    silent = to;
+    const char *s = to ? "sound: off\n" : "sound: on\n";
+    int fd = open(folder_of("settings.txt"), O_WRONLY | O_CREAT | O_TRUNC);
+    if (fd < 0) return; // A full or locked drive: until it's off, it's as if
+    write(fd, s, strlen(s));
+    close(fd);
+}
+
+void catalog_clear(uint8_t section) {
+    sections[section].count = 0;
+    if (section == FAVORITES)
+        for (uint8_t i = 0; i < item_count; ++i) items[i].favorite = false;
+    save_list(section == FAVORITES ? "favorites.txt" : "recent.txt", NULL, 0, false);
+}
+
 // ---- What was played last: the section's name, the folder and the file ----
 
-static char last[MAX_PATH * 2];
+#define last scratch
 
 bool catalog_recall(uint8_t *section, uint8_t *item) {
-    if (!read_file(folder_of("last.dat"), last, sizeof(last))) return false;
+    if (!read_file(folder_of("last.dat"), last, TEXT)) return false;
     char *at = last, *name = next_line(&at), *file = next_line(&at);
     if (!name || !file) return false;
     for (uint8_t s = 0; s < section_count; ++s) {

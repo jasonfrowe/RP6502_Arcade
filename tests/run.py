@@ -3,11 +3,13 @@
 tests/testgame.c, which writes a byte to played.dat where it runs, and quits. It must have been built.
 
   tests/run.py"""
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -31,14 +33,24 @@ def drive(folder, games, arcade="[Games]\n../Games\n", **files):
         (folder / f"Arcade/info/{name}.txt").write_text(text)
 
 
-def screens(folder, script, *args):
-    """Each "look" gives the 5 rows of text."""
+GEAR = b"\x0F".decode("cp437")
+
+
+def session(folder, script, *args):
+    """What the dumps of the script gave. A "look" is the text on the screen. At the end it quits."""
     (folder / "s.txt").write_text(script.replace("look", f"dump xram:{TEXT} 400") + "\nrun 60\n" + key("escape") + key("right") + "press enter\nrun 20\nexpect exit 0\n")
     r = subprocess.run([BUILD / "Arcade/rp6502-emu", "Arcade.rp6502", "--mute", "--script", "../s.txt", *(["--", *args] if args else [])], cwd=folder / "Arcade",
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stdout[-300:] + r.stderr
-    data = bytes(int(b, 16) for b in re.findall(r"\b[0-9A-F]{2}\b", r.stdout))
-    return [[data[at + y * 80:at + y * 80 + 80:2].decode("cp437").replace("\0", " ").strip() for y in range(5)] for at in range(0, len(data), 400)]
+    return bytes(int(b, 16) for b in re.findall(r"\b[0-9A-F]{2}\b", r.stdout))
+
+
+def screens(folder, script, *args):
+    """Each "look" gives the 5 rows of text. The gear of the settings is taken off the sections."""
+    data = session(folder, script, *args)
+    looks = [[data[at + y * 80:at + y * 80 + 80:2].decode("cp437").replace("\0", " ").strip() for y in range(5)] for at in range(0, len(data), 400)]
+    for look in looks: look[1] = look[1].removesuffix(GEAR).rstrip()
+    return looks
 
 
 def key(name, run=40):
@@ -81,8 +93,8 @@ HEART = b"\x03".decode("cp437")
 def likes(folder):
     drive(folder, ["Games/a", "Games/b", "Demos/d"], "sound: off\n[Games]\n../Games\n[Demos]\n../Demos\n")
     heart = lambda s: s[4].split()[-2:-1] == [HEART] and "Y" not in s[4].split()
-    a, b, c, d, e, f = screens(folder, "run 100\nlook\n" + key("right") + key("f") + "look\n" + key("down") + key("f") + "look\n" + key("down") + "look\n"
-                               + key("f") + "look\n" + key("up") + "look")
+    a, b, c, d, e, f = screens(folder, "run 100\nlook\n" + key("right") + key("f") + "look\n" + key("down") + key("f") + "look\n" + key("down") * 2 + "look\n"
+                               + key("f") + "look\n" + key("up") * 2 + "look")
     assert a[1] == "Games  Demos" and not heart(a), a
     assert b[1] == HEART + "  Games  Demos" and heart(b), b
     assert heart(c) and heart(d) and d[4].endswith("1/2"), (c, d)
@@ -164,6 +176,118 @@ def nothing(folder):
     assert a[2].startswith("arcade.txt says") and b[3].endswith("QUIT") and c == a, (a, b, c)
 
 
+# ---- NFC: the program is nfctest, with the reader of fakenfc.c. Its names work in the scripts ----
+
+def tag(text, wide=False, before=b""):
+    """What's on a card with this text, as phones write it too"""
+    t = text.encode("utf-16" if wide else "ascii")
+    m = bytes([0xD1, 1, len(t) + 3, ord("T"), 0x82 if wide else 2]) + b"en" + t
+    return bytes([4, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0xFE, 0xE1, 0x10, 0x3E, 0]) + before + bytes([3, len(m)]) + m + b"\xFE"
+
+
+def put(data, run=20):
+    """A card on the reader"""
+    return f"poke fake_tag {' '.join(map(str, data))}\npoke fake_tag_size {len(data)} 0\npoke fake_state 6\nrun {run}\n"
+
+
+AWAY = "poke fake_state 4\nrun 50\n"
+OTHER = tag("/Nothing.rp6502")
+
+
+def with_reader(folder, *args, **more):
+    drive(folder, *args, **more)
+    for end in ("rp6502", "sym"):
+        shutil.copy(BUILD / f"nfctest/nfctest.{end}", folder / f"Arcade/Arcade.{end}")
+
+
+def menu(folder):
+    """Start opens it and doesn't play. Without the device there's only the one line"""
+    drive(folder, ["Games/a", "Games/b"])
+    pad = lambda b: f"pad 0 press {b}\nrun 4\npad 0 release {b}\nrun 30\n"
+    a, b, c, d, e = screens(folder, "pad 0 connect western sticks\nrun 100\n" + pad("start") + "look\n" + pad("down") + pad("a") + "look\n" + pad("start") + "look\n"
+                            + pad("b") + "look\n" + key("m") + key("m") + "look")
+    assert a[2:5] == ["Add to favorites", "", ""], a
+    assert b[4].endswith("1/2") and HEART in b[1], b
+    assert c[2] == "Remove from favorites", c
+    assert d == e == b, (d, e)
+    assert not (folder / "Games/played.dat").exists(), "Start plays"
+
+
+def writing(folder):
+    """The card that's there when one decides to write stays as it is: it may be the one that brought us here"""
+    with_reader(folder, ["My Games/a b", "My Games/c"], "[Games]\n../My Games\n")
+    down, enter = key("down"), key("enter")
+    written = "dump fake_written 60\n"
+    script = "run 100\n" + AWAY + put(OTHER) + key("m") + "look\n" + down + enter + "look\npeek fake_writes 0\n" + AWAY + "look\n" + put(OTHER) + "look\npeek fake_writes 1\n"
+    script += enter + AWAY + key("down") + enter + "look\npoke fake_bad 1\n" + put(OTHER) + "run 320\nlook\n" + AWAY + "look\npoke fake_bad 0\n" + put(OTHER) + "look\npeek fake_writes 2\n"
+    # Leaving it: a card that comes after isn't written
+    script += enter + AWAY + key("up") + key("m") + down + enter + "look\n" + key("escape") + "look\n" + put(OTHER) + "peek fake_writes 2\n" + AWAY + "poke fake_state 3\nrun 9\n" + key("m") + down + enter + "look\n" + key("escape")
+    m, remove, hold, done, hold2, failed, again, done2, hold3, back, none = screens(folder, script)
+    assert m[2:5] == ["Add to favorites", "Write an NFC card", ""], m
+    said = [s[2].split()[0] for s in (remove, hold, done, hold2, failed, again, done2, hold3)]
+    assert said == ["It", "For", "Tap", "For", "Take", "For", "Tap", "For"], said
+    assert back[4].endswith("1/2") and none[2].startswith("Is it plugged in?"), (back, none)
+    for number, arcade in enumerate((False, True)):
+        r = session(folder, "run 100\n" + AWAY + (down if arcade else key("m") + down) + enter + put(OTHER) + "dump fake_written 200\n" + key("escape"))
+        size = r[1] | r[2] << 8
+        assert r[0] == 4 and size < 197, r[:3]
+        (Path(os.environ.get("CARDS", folder)) / f"card{number}.bin").write_bytes(tag("")[:16] + r[3:3 + size])
+        text = r[3:3 + size]
+        assert text[0] == 3 and text[-1] == 0xFE and text[1] == size - 3, text
+        assert text.endswith(b'My Games/a b.rp6502"\xFE' if not arcade else b'Arcade/Arcade.rp6502"\xFE'), text
+        # And it plays, or not if we're there
+        if not arcade: session(folder, "run 100\n" + AWAY + put(tag("")[:16] + text, 200))
+        assert (folder / "My Games/played.dat").read_text() == "x"
+
+
+def settings(folder):
+    """The gear at the end. It's reached from either side, and nothing in it is like a game"""
+    drive(folder, ["Games/a", "Games/b"], "sound: off\n[Games]\n../Games\n")
+    right, enter = key("right"), key("enter")
+    a, b, c, d, e, f, g, h, i = screens(folder, "run 100\n" + key("f") + key("down") + "look\n" + enter + "look\n" + right + "look\n" + enter + "look\n" + enter + right + "look\n"
+                                        + key("f") + key("m") + enter + "look\n" + right + "look\n" + key("down") + "look\n" + key("down") + "look")
+    assert (folder / "Arcade/settings.txt").read_text() == "sound: on\n"
+    assert a[2].startswith("The sounds") and a[4].startswith("A: change") and a[4].endswith(" 1/3") and HEART not in a[4], a  # Without an NFC device its setting isn't there
+    assert a[:2] == b[:2] and a[1] == HEART + "  Games", b
+    assert c[2].startswith("Takes") and d[3].split() == ["KEEP", "CLEAR"], (c, d)
+    assert e[2] == "There are none" and e[4].endswith("3/3"), e  # Recent: Enter in the question kept the favorites
+    assert f == e, f  # No question for nothing
+    assert g[2].startswith("The sounds") and h[1] == HEART + "  Games" and h[4].endswith("1/1"), (g, h)
+    # Clearing them
+    a, b, c = screens(folder, "run 100\n" + enter + "run 120\n" + key("up") + "look\n" + key("up") * 2 + right + enter + right + enter + "look\n" + right + enter + right + enter + "look")
+    assert a[1] == HEART + "  Recent  Games", a
+    assert b[1] == "Recent  Games" and b[2] == "There are none", b
+    assert c[1] == "Games" and c[2] == "There are none", c
+    assert not (folder / "Arcade/favorites.txt").read_text() and not (folder / "Arcade/recent.txt").read_text()
+    # As wide as it gets in the Arcade's own arcade.txt
+    shutil.copytree(folder / "Games", folder / "Demos")
+    (folder / "Arcade/arcade.txt").write_text("[Games]\n../Games\n[Demos]\n../Demos\n[Music & More]\n../Games\n")
+    a = session(folder, "run 100\n" + key("f") + key("enter", 200) + f"dump xram:{TEXT + 80} 80")[::2].decode("cp437")
+    assert a == f"\0{HEART} Recent\0\0Games\0\0Demos\0\0Music & More {GEAR}\0".replace(" Recent", "\0Recent").replace(f" {GEAR}", f"\0{GEAR}"), a
+
+
+def tapping(folder):
+    with_reader(folder, ["Games/a", "Games/b c", "Else/d"], "[Games]\n../Games\n")
+    at = str((folder / "Games").resolve())
+    beeps = lambda good, bad: f"peek fake_good_beeps {good}\npeek fake_bad_beeps {bad}\n"
+    played = lambda where: len((folder / where / "played.dat").read_text()) if (folder / where / "played.dat").exists() else 0
+    a = session(folder, "run 5\nwait fake_open_now 1\npoke fake_state 6\nrun 100\npeek fake_state 6\n" + "poke fake_state 4\nrun 15\n" + put(tag(f'"{at}/b c.rp6502"')))  # It was there before us: the game that one has just left. And it's misread once
+    assert not played("Games")
+    # As the Arcade writes it, a phone with UTF-16, and one that isn't in the Arcade
+    for n, card in enumerate((tag(f'"{at}/b c.rp6502"'), tag(f"{at}/a.rp6502 more", True), tag(f'"{folder.resolve()}/Arcade/../Games/b c.rp6502"', before=b"\x01\x03\xA0\x0C\x34"))):
+        a = screens(folder, "run 100\n" + AWAY + put(card, 200) + "look")[0]
+        assert played("Games") == n + 1, n
+    assert a[1].startswith("Recent") and (folder / "Arcade/last.dat").read_text() == "Games\nb c.rp6502\n", a
+    session(folder, "run 100\n" + AWAY + put(tag(f"{at}/../Else/d.rp6502"), 200))
+    assert played("Else") == 1
+    # None of these: no such file, a blank card, one that's cut short, and nonsense
+    session(folder, "run 100\n" + AWAY + put(OTHER) + beeps(0, 1) + AWAY + put(tag("")[:16] + b"\x03\x00\xFE") + beeps(0, 2) + AWAY + put(OTHER[:30]) + beeps(0, 3) + AWAY
+            + put(tag("")[:16] + b"\x55" * 150) + beeps(0, 4) + AWAY + put(tag("/" + "long" * 40)) + beeps(0, 5))
+    # The Arcade's own only beeps, and while the Arcade asks something too
+    session(folder, "run 100\n" + AWAY + put(tag(f'"{folder.resolve()}/Arcade/Arcade.rp6502"')) + beeps(1, 0))
+    assert played("Games") == 3
+
+
 def compiler(_):
     r = subprocess.run([sys.executable, ROOT / "tools/check_flags.py", BUILD / "Arcade/Arcade.elf"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -174,10 +298,10 @@ def run(test):
         try:
             test(Path(folder))
         except AssertionError as e:
-            return e
+            return f"line {traceback.extract_tb(e.__traceback__)[1].lineno}: {e}"
 
 
-TESTS = (catalog, credits, play, likes, recent, idle, installed, few, many, leaving, nothing, compiler)
+TESTS = (catalog, credits, play, likes, recent, idle, installed, few, many, leaving, nothing, menu, settings, writing, tapping, compiler)
 failed = 0
 with ThreadPoolExecutor(4) as pool:
     for test, error in zip(TESTS, pool.map(run, TESTS)):

@@ -12,6 +12,7 @@ typedef enum {
     ACTION_PLAY,
     ACTION_LIKE,
     ACTION_BACK,
+    ACTION_MENU,
     ACTION_LEAVE, // Asks first. In the question it's BACK
 } action_t;
 

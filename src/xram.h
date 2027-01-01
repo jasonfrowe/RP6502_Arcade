@@ -75,6 +75,7 @@ typedef struct {
     uint8_t keyboard[32];
     uint8_t gamepads[40];
     uint8_t psg[64];
+    uint16_t cover_colors[SLOTS][256]; // As in the files: a neighbour's palette is darker
 } xram_t;
 _Static_assert(sizeof(xram_t) < 0xFE00, "Too much for XRAM");
 

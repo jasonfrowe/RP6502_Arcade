@@ -2,10 +2,12 @@ Picocomputer Arcade: pick a game with a gamepad.
 
 D-pad, stick   left and right: another game
                up and down: another section (L1, R1 too)
-A, Start       play
+A              play
+Start          menu: favorite, and write an NFC card
+The gear       settings, and a card for the Arcade
 Y              favorite, or not
 
-Keyboard: arrows, Page Up and Down, Enter, F. Esc asks whether to quit.
+Keyboard: arrows, Page Up and Down, Enter, F, M (menu). Esc asks whether to quit.
 
 arcade.txt, next to this program, says where the games are.
 To start it at power-on: INSTALL it, then SET BOOT ARCADE.

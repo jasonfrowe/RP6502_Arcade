@@ -47,7 +47,8 @@ static void show(uint8_t row) {
 
 static void draw_title(const char *s) {
     // In RAM, and then to the screen at once
-    static uint8_t picture[TITLE_H * TITLE_STRIDE];
+    uint8_t *picture = (uint8_t *)scratch;
+    _Static_assert(TITLE_H * TITLE_STRIDE <= SCRATCH, "The title's picture doesn't fit");
     uint16_t width = 0;
     uint8_t n = 0;
     for (; s[n]; ++n) {
@@ -56,7 +57,7 @@ static void draw_title(const char *s) {
         if (width + font_advance[c] > 312) break;
         width += font_advance[c];
     }
-    memset(picture, 0, sizeof(picture));
+    memset(picture, 0, TITLE_H * TITLE_STRIDE);
     uint16_t x = (320 - width) / 2;
     for (; n; --n, ++s) {
         uint8_t c = (uint8_t)*s - 32;
@@ -75,7 +76,7 @@ static void draw_title(const char *s) {
         }
         x += font_advance[c];
     }
-    xram0_write(XRAM(title), picture, sizeof(picture));
+    xram0_write(XRAM(title), picture, TITLE_H * TITLE_STRIDE);
 }
 
 // ---- Text ----
@@ -135,7 +136,8 @@ void screen_facts(const item_t *it, uint8_t number, uint8_t of) {
     put_right(s, DIM);
     // The heart, and until it's lit the button for it
     x = COLS - 3 - strlen(s);
-    if (it->favorite) put(x, "\x03", 1, RED);
+    if (!it->folder) {} // A setting has none
+    else if (it->favorite) put(x, "\x03", 1, RED);
     else put(x - 2, "Y \x03", 3, DIM);
     show(ROW_FACTS);
 }
@@ -153,26 +155,74 @@ void screen_say(const char *title, const char *about) {
     show(ROW_FACTS);
 }
 
-void screen_ask(bool quit) {
-    draw_title("Quit the Arcade?");
+static void show_centered(uint8_t row, const char *s, bool chosen) {
+    uint8_t n = strlen(s), x = (COLS - n) / 2;
+    begin();
+    if (chosen) put_chosen(x, s, n);
+    else put(x, s, n, GREY);
+    show(row);
+}
+
+void screen_hint(const char *hint) {
+    begin();
+    put((COLS - strlen(hint)) / 2, hint, COLS, DIM);
+    show(ROW_FACTS);
+}
+
+void screen_menu(const item_t *it, bool cards, uint8_t chosen) {
+    draw_title(it->title);
+    show_centered(ROW_ABOUT, it->favorite ? "Remove from favorites" : "Add to favorites", chosen == 0);
+    if (cards) {
+        show_centered(ROW_ABOUT_2, "Write an NFC card", chosen == 1);
+    } else {
+        begin();
+        show(ROW_ABOUT_2);
+    }
+    begin();
+    show(ROW_FACTS);
+}
+
+void screen_ask(const char *title, const char *no, const char *yes, bool chosen) {
+    uint8_t n = strlen(no);
+    draw_title(title);
     draw_about("", "");
     begin();
-    if (quit) {
-        put(COLS / 2 - 7, "STAY", 4, GREY);
-        put_chosen(COLS / 2 + 3, "QUIT", 4);
+    if (chosen) {
+        put(COLS / 2 - 3 - n, no, n, GREY);
+        put_chosen(COLS / 2 + 3, yes, n);
     } else {
-        put_chosen(COLS / 2 - 7, "STAY", 4);
-        put(COLS / 2 + 3, "QUIT", 4, GREY);
+        put_chosen(COLS / 2 - 3 - n, no, n);
+        put(COLS / 2 + 3, yes, n, GREY);
     }
     show(ROW_ABOUT_2);
     begin();
     show(ROW_FACTS);
 }
 
+// Two spaces between the sections. One by the heart and the gear, if they don't fit
+static uint8_t tab_gap(uint8_t a, uint8_t b, bool tight) {
+    return tight && (!sections[a].name[1] || !sections[b].name[1]) ? 1 : 2;
+}
+
+static uint8_t next_tab(uint8_t i) {
+    do ++i;
+    while (i < section_count && !sections[i].count);
+    return i;
+}
+
+static uint8_t tabs_width(bool tight) {
+    uint8_t width = 2, next;
+    for (uint8_t i = next_tab(0xFF); i < section_count; i = next) {
+        next = next_tab(i);
+        width += strlen(sections[i].name);
+        if (next < section_count) width += tab_gap(i, next, tight);
+    }
+    return width;
+}
+
 void screen_tabs(uint8_t section) {
-    uint8_t width = 0;
-    for (uint8_t i = 0; i < section_count; ++i)
-        if (sections[i].count) width += strlen(sections[i].name) + 2;
+    bool tight = tabs_width(false) > COLS;
+    uint8_t width = tabs_width(tight);
     begin();
     if (width > COLS) {
         const char *name = sections[section].name;
@@ -182,17 +232,14 @@ void screen_tabs(uint8_t section) {
         put(x, name, width, AMBER);
         put(x + width + 2, "\x1A", 1, DIM);
     } else {
-        uint8_t x = (COLS - width) / 2 + 1;
-        for (uint8_t i = 0; i < section_count; ++i) {
-            if (!sections[i].count) continue;
+        uint8_t x = (COLS - width) / 2 + 1, next;
+        for (uint8_t i = next_tab(0xFF); i < section_count; i = next) {
+            next = next_tab(i);
             const char *name = sections[i].name;
             uint8_t n = strlen(name);
-            if (i == section) {
-                put_chosen(x, name, n);
-            } else {
-                put(x, name, n, GREY);
-            }
-            x += n + 2;
+            if (i == section) put_chosen(x, name, n);
+            else put(x, name, n, GREY);
+            if (next < section_count) x += n + tab_gap(i, next, tight);
         }
     }
     show(ROW_TABS);
