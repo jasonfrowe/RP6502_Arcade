@@ -16,7 +16,7 @@ Pick a game from the couch, with a gamepad. When you quit the game, you're back 
 
 The favorites have a section of their own, with a heart, and so do the ten programs played last. In the favorites one
 that's let go stays until you leave the section, so you can take it back. After a minute without a touch the covers go by
-by themselves; any control brings back what you had chosen, and does nothing else.
+by themselves (the [settings](#settings) can change that); any control brings back what you had chosen, and does nothing else.
 
 ## Settings
 The gear after the last section. Left and right go through them, and A changes one:
@@ -24,7 +24,9 @@ The gear after the last section. Left and right go through them, and A changes o
 | | |
 |---|---|
 | Arcade card | Writes an NFC card that brings you back to the Arcade. It's there if the Picocomputer knows NFC readers |
+| What's on a card? | Shows which game an NFC card has, without starting it, and one after the other. It's there if the Arcade card is |
 | Sounds | Turns the menu's sounds on or off. The games have their own |
+| Covers go by | After a minute without a touch, after five, or never |
 | Clear favorites | Takes the heart off all games. It asks first |
 | Clear recent | Forgets what was played last. It asks first |
 

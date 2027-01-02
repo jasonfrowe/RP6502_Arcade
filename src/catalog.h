@@ -33,8 +33,9 @@ extern section_t sections[MAX_SECTIONS + 1];
 extern uint8_t section_count;
 extern uint8_t games_end; // The section after the last of arcade.txt's: the settings
 extern bool silent; // From arcade.txt, until it's changed in the settings
+extern uint8_t idle_minutes; // Until the covers go by. 0: they don't
 
-enum { SETTING_CARD, SETTING_SOUND, SETTING_FAVORITES, SETTING_RECENT, SETTINGS };
+enum { SETTING_CARD, SETTING_READ, SETTING_SOUND, SETTING_COVERS, SETTING_FAVORITES, SETTING_RECENT, SETTINGS };
 #define setting_of(it) ((uint8_t)((it) - items) - MAX_ITEMS)
 
 // For a file's text here, and for the title's picture on its way to the screen: never both at once
@@ -49,9 +50,9 @@ void catalog_path(char *path, const item_t *it, const char *end); // info/NAME a
 bool catalog_like(item_t *it); // Makes it a favorite, or not. False if there's no room
 void catalog_tidy(void);       // Takes those out of the section that no longer are
 
-void catalog_settings(bool cards); // Adds the section. With that of the Arcade's NFC card, or without
+void catalog_settings(bool cards); // Adds the section. With those for NFC cards, or without
 void catalog_describe_settings(void); // As they are now
-void catalog_silence(bool to);
+void catalog_save_settings(void);
 void catalog_clear(uint8_t section); // FAVORITES or RECENT
 
 // For an NFC card: /folder/file, without the drive, so that it's found on any. In quotes, as names may have spaces

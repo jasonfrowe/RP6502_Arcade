@@ -257,17 +257,17 @@ def settings(folder):
     """The gear at the end. It's reached from either side, and nothing in it is like a game"""
     drive(folder, ["Games/a", "Games/b"], "sound: off\n[Games]\n../Games\n")
     right, enter = key("right"), key("enter")
-    a, b, c, d, e, f, g, h, i = screens(folder, "run 100\n" + key("f") + key("down") + "look\n" + enter + "look\n" + right + "look\n" + enter + "look\n" + enter + right + "look\n"
+    a, b, c, d, e, f, g, h, i = screens(folder, "run 100\n" + key("f") + key("down") + "look\n" + enter + "look\n" + right * 2 + "look\n" + enter + "look\n" + enter + right + "look\n"
                                         + key("f") + key("m") + enter + "look\n" + right + "look\n" + key("down") + "look\n" + key("down") + "look")
-    assert (folder / "Arcade/settings.txt").read_text() == "sound: on\n"
-    assert a[2].startswith("The sounds") and a[4].startswith("A: change") and a[4].endswith(" 1/3") and HEART not in a[4], a  # Without an NFC device its setting isn't there
+    assert (folder / "Arcade/settings.txt").read_text() == "sound: on\ncovers: 1\n"
+    assert a[2].startswith("The sounds") and a[4].startswith("A: change") and a[4].endswith(" 1/4") and HEART not in a[4], a  # Without an NFC device its setting isn't there
     assert a[:2] == b[:2] and a[1] == HEART + "  Games", b
     assert c[2].startswith("Takes") and d[3].split() == ["KEEP", "CLEAR"], (c, d)
-    assert e[2] == "There are none" and e[4].endswith("3/3"), e  # Recent: Enter in the question kept the favorites
+    assert e[2] == "There are none" and e[4].endswith("4/4"), e  # Recent: Enter in the question kept the favorites
     assert f == e, f  # No question for nothing
     assert g[2].startswith("The sounds") and h[1] == HEART + "  Games" and h[4].endswith("1/1"), (g, h)
     # Clearing them
-    a, b, c = screens(folder, "run 100\n" + enter + "run 120\n" + key("up") + "look\n" + key("up") * 2 + right + enter + right + enter + "look\n" + right + enter + right + enter + "look")
+    a, b, c = screens(folder, "run 100\n" + enter + "run 120\n" + key("up") + "look\n" + key("up") * 2 + right * 2 + enter + right + enter + "look\n" + right + enter + right + enter + "look")
     assert a[1] == HEART + "  Recent  Games", a
     assert b[1] == "Recent  Games" and b[2] == "There are none", b
     assert c[1] == "Games" and c[2] == "There are none", c
@@ -277,6 +277,44 @@ def settings(folder):
     (folder / "Arcade/arcade.txt").write_text("[Games]\n../Games\n[Demos]\n../Demos\n[Music & More]\n../Games\n")
     a = session(folder, "run 100\n" + key("f") + key("enter", 200) + f"dump xram:{TEXT + 80} 80")[::2].decode("cp437")
     assert a == f"\0{HEART} Recent\0\0Games\0\0Demos\0\0Music & More {GEAR}\0".replace(" Recent", "\0Recent").replace(f" {GEAR}", f"\0{GEAR}"), a
+
+
+def showing(folder):
+    """How long until the covers go by: a minute, five, or never. It's kept"""
+    drive(folder, ["Games/a", "Games/b"])
+    to = key("f") + key("down") + key("right")
+    a = screens(folder, "run 100\n" + to + "look\n" + key("enter") + "look\n" + key("enter") + "look\n" + key("enter") + key("enter") + "look")
+    assert all(s[2].startswith("The show") for s in a), a
+    file = folder / "Arcade/settings.txt"
+    assert file.read_text() == "sound: on\ncovers: 5\n"
+    (folder / "Arcade/arcade.txt").write_text("[Games]\n../Games\n[Two]\n../Games\n")
+    for text, frames, goes in ("covers: 1\n", 3800, True), ("covers: 5\n", 3800, False), ("covers: 5\n", 18200, True), ("covers: off\n", 18200, False):
+        file.write_text(text)
+        a, b = screens(folder, "run 100\n" + key("right") + f"look\nrun {frames}\nlook\n" + key("right"))
+        assert (a[4] != b[4]) == goes, (text, frames, a, b)
+
+
+def reading(folder):
+    """What's on a card, without starting it. Also the one that's there already"""
+    with_reader(folder, ["Games/a", "Else/d"], f"[Games]\n{folder.resolve()}/Games\n", a="title: Alpha\n")
+    at = str(folder.resolve())
+    down, right, enter = key("down"), key("right"), key("enter")
+    cards = [tag(f'"{at}/Games/a.rp6502" more'), tag(f"{at}/Else/d.rp6502"), tag(f'"{at}/Arcade/Arcade.rp6502"'), OTHER, tag("")[:16] + b"\x03\x00\xFE", tag(":TOOL"), tag("/" + "long" * 40)]
+    start = "run 100\n" + AWAY + down + right + "look\n" + enter + "look\n"
+    a, hold, *said, back = screens(folder, start + "".join(put(c, 40) + "look\n" + AWAY for c in cards) + put(cards[0]) + key("escape") + "look")
+    assert a[2].startswith("Shows which") and a[4].endswith(" 2/6") and hold[2] == "It doesn't start the game", (a, hold)
+    for look, text in zip(said, ("/Games/a", "It's on the drive, but", "/Arcade", "/Nothing.rp6502", "There's no game on", "A program that's", "long"), strict=True):
+        assert text in look[2] + look[3], (text, look)
+    assert back[4].endswith(" 2/6"), back
+    # It was there: read at once, and not started on leaving either
+    a, b = screens(folder, "run 5\nwait fake_open_now 1\n" + put(cards[0], 100) + down + right + enter + "look\n" + key("escape", 100) + "look")
+    assert "/Games/a" in a[2] + a[3] and b[4].endswith(" 2/6"), (a, b)
+    assert not (folder / "Games/played.dat").exists()
+    # And after that a tap plays again
+    session(folder, "run 100\n" + AWAY + down + right + enter + put(cards[0]) + key("escape") + AWAY + put(cards[0], 200))
+    assert (folder / "Games/played.dat").exists()
+    a = screens(folder, "run 100\npoke fake_state 3\nrun 9\n" + down + right + enter + "look\n" + key("escape"))[0]
+    assert a[2].startswith("Is it plugged in?"), a
 
 
 def tapping(folder):
@@ -314,7 +352,7 @@ def run(test):
             return f"line {traceback.extract_tb(e.__traceback__)[1].lineno}: {e}"
 
 
-TESTS = (catalog, credits, ways_out, play, likes, recent, idle, installed, few, many, leaving, nothing, menu, settings, writing, tapping, compiler)
+TESTS = (catalog, credits, ways_out, play, likes, recent, idle, installed, few, many, leaving, nothing, menu, settings, writing, reading, showing, tapping, compiler)
 failed = 0
 with ThreadPoolExecutor(4) as pool:
     for test, error in zip(TESTS, pool.map(run, TESTS)):

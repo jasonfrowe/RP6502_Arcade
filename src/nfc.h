@@ -29,6 +29,7 @@ nfc_event_t nfc_poll(uint8_t frames); // Once a frame
 
 bool nfc_write(const char *text); // On the next card. False if it can't be written
 void nfc_cancel(void);
+void nfc_look(void); // The card that's there is a tap too, and not only the next one
 
 void nfc_beep(bool good);
 

@@ -4,7 +4,7 @@ D-pad, stick   left and right: another game
                up and down: another section (L1, R1 too)
 A              play
 Start          menu: favorite, and write an NFC card
-The gear       settings, and a card for the Arcade
+The gear       settings, a card for the Arcade, and what's on a card
 Y              favorite, or not
 
 Keyboard: arrows, Page Up and Down, Enter, F, M (menu). Esc asks whether to quit.

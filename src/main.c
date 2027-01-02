@@ -67,7 +67,7 @@ static void like(void) {
 
 // ---- When nobody's there: the covers go by, of all sections. Any control brings back what was chosen ----
 
-#define IDLE_AFTER 3600 // Frames: a minute
+#define IDLE_MINUTE 3600 // Frames
 #define IDLE_EACH 300
 
 static bool idle;
@@ -153,8 +153,11 @@ static void menu(uint8_t to) {
 
 static const char *own_path = ""; // This program's
 
+#define NO_READER_HELP "Is it plugged in? SET NFC 2 on the monitor finds a new one"
+
 static bool carding; // The screen says what to do with a card
 static bool for_arcade;
+static bool looking; // At what's on them
 
 static void card_say(const char *title, const char *about) {
     carding = true;
@@ -183,8 +186,18 @@ static void write_card(bool arcade) {
     } else {
         fits = catalog_card(text, NFC_TEXT, item());
     }
-    if (!nfc_reader()) card_say("No card reader", "Is it plugged in? SET NFC 2 on the monitor finds a new one");
+    if (!nfc_reader()) card_say("No card reader", NO_READER_HELP);
     else if (!fits || !nfc_write(text)) card_say("Can't be written", "Its file or folder has a name that's too long, or with accents");
+}
+
+static void look(void) {
+    if (!nfc_reader()) {
+        card_say("No card reader", NO_READER_HELP);
+        return;
+    }
+    looking = true;
+    card_say("Hold up a card", "It doesn't start the game");
+    nfc_look();
 }
 
 // ---- The settings ----
@@ -194,8 +207,13 @@ static void change(void) {
     if (which == SETTING_CARD) {
         sound(SOUND_MOVE);
         write_card(true);
-    } else if (which == SETTING_SOUND) {
-        catalog_silence(!silent);
+    } else if (which == SETTING_READ) {
+        sound(SOUND_MOVE);
+        look();
+    } else if (which == SETTING_SOUND || which == SETTING_COVERS) {
+        if (which == SETTING_SOUND) silent = !silent;
+        else idle_minutes = !idle_minutes ? 1 : idle_minutes == 1 ? 5 : 0;
+        catalog_save_settings();
         sound(SOUND_LIKE);
         catalog_describe_settings();
         show_item();
@@ -233,8 +251,9 @@ static char *next_word(char **at) {
 
 #define MAX_ARGS 8
 
+static char path[MAX_PATH + 1]; // Of the program on a card
+
 static void tapped(void) {
-    static char path[MAX_PATH];
     static char *args[MAX_ARGS + 1];
     char *at = nfc_text, *name = next_word(&at);
     uint8_t n = 0;
@@ -251,18 +270,46 @@ static void tapped(void) {
         start("", path, args);
         return;
     }
-    // The folder of one at the root is the root
-    static char file[MAX_PATH];
-    strcpy(file, slash + 1);
-    slash[slash == strchr(path, '/')] = '\0';
+    // The folder of one at the root is the root: the name moves on, for the end of that
+    char *file = slash + 1;
+    if (slash == strchr(path, '/')) {
+        memmove(file + 1, file, strlen(file) + 1);
+        ++slash;
+        ++file;
+    }
+    *slash = '\0';
     start(path, file, args);
+}
+
+// Says what a card has
+static void tell(void) {
+    char *at = nfc_text, *name = next_word(&at);
+    bool found = name && catalog_locate(path, name);
+    nfc_beep(found);
+    if (!name) {
+        card_say("Nothing for here", "There's no game on this card");
+        return;
+    }
+    uint8_t from;
+    const item_t *it = found ? catalog_find(path, &from) : NULL;
+    char *slash = strrchr(name, '/');
+    if (!found) card_say("Not on the drive", name);
+    else if (catalog_same(path, own_path)) card_say("The Arcade", name);
+    else if (it) card_say(it->title, name);
+    else card_say(slash ? slash + 1 : name, *name == ':' ? "A program that's installed" : "It's on the drive, but not in the Arcade");
 }
 
 // True if the screen isn't the game's any more
 static bool card_event(uint8_t frames) {
     switch (nfc_poll(frames)) {
-    case NFC_TAPPED: tapped(); return !nfc_present();
-    case NFC_UNKNOWN: nfc_beep(false); return false;
+    case NFC_TAPPED:
+        if (looking) tell();
+        else tapped();
+        return looking || !nfc_present();
+    case NFC_UNKNOWN:
+        nfc_beep(false);
+        if (looking) card_say("Nothing for here", "There's no game on this card");
+        return looking;
     case NFC_REMOVE: card_say("Take the card away", "It stays as it is"); return true;
     case NFC_HOLD: card_hold(); return true;
     case NFC_FAILED: card_say("It didn't work", "Take the card away, and try it again or another one"); return true;
@@ -343,7 +390,7 @@ int main(int argc, char **argv) {
             if (!action) continue;
             idle_frames = 0;
             nfc_cancel();
-            carding = false;
+            carding = looking = false;
             sound(SOUND_MOVE);
             show_games();
             continue;
@@ -396,7 +443,7 @@ int main(int argc, char **argv) {
         if (!any) continue;
         if (!action) {
             idle_frames += frames;
-            if (idle_frames >= (idle ? IDLE_EACH : IDLE_AFTER)) {
+            if (idle_minutes && idle_frames >= (idle ? IDLE_EACH : idle_minutes * IDLE_MINUTE)) {
                 idle_frames = 0;
                 asking = ASK_NOTHING;
                 choosing = false;

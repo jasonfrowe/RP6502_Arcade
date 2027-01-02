@@ -4,7 +4,8 @@
   tools/make_gif.py [--sheet FILE]     --sheet: a picture of every eighth frame, to look it over
 
 It runs on a pretend USB drive with the real games, which must have been built in the folders beside this one.
-Filmed at 20 frames a second, in one take: a look around, a heart, a game, and back. Needs numpy and Pillow.
+Filmed at 20 frames a second, in one take: a look around, a heart, a game, and back, an NFC card, and the settings.
+It films the build of the tests, as that has a pretend NFC reader. Needs numpy and Pillow.
 """
 import argparse
 import shutil
@@ -28,11 +29,13 @@ GAMES = {"RP6502-Cosmic-Arc": "CosmicArc", "RP_CosmicArc_II": "", "RP6502-LodeRu
 OTHERS = {"RPGalaxy": ("RPGalaxy", "Demos"), "RP6502_MusicTime": ("MusicTime", ""), "home_monitor": ("homemonitor", "Utility"),
           "MovieTime6502": ("MovieTime", "Movies")}
 
-# What's pressed, the frames until the next, and for how many of them it's held (6 if it doesn't say)
+# What's pressed, the frames until the next, and for how many of them it's held (6 if it doesn't say). CARD: one is held up
 TAKE = [("", 48), ("right", 33), ("right", 33), ("right", 36), ("y", 48), ("right", 24), ("right", 24), ("right", 36),
         ("down", 42), ("down", 45), ("up", 21), ("up", 33),
         ("a", 105), ("a", 54), ("up", 51, 51), ("right", 171, 171), ("start", 45), ("down", 27), ("a", 60), ("b", 30), ("a", 111),
-        ("right", 33), ("right", 60)]
+        ("right", 33), ("right", 48),
+        ("start", 45), ("down", 30), ("a", 66), ("CARD", 78), ("b", 33),
+        ("up", 21), ("up", 21), ("up", 60), ("right", 54), ("right", 36), ("right", 54)]
 
 
 def rom(repo, name):
@@ -41,7 +44,8 @@ def rom(repo, name):
 
 def drive(folder):
     shutil.copytree(ROOT / "drive/Arcade", folder / "Arcade")
-    shutil.copy(BUILD / "Arcade.rp6502", folder / "Arcade")
+    for end in "rp6502", "sym":
+        shutil.copy(BUILD.parent / f"nfctest/nfctest.{end}", folder / f"Arcade/Arcade.{end}")
     # The emulator's drive has no root to begin a path with
     paths = folder / "Arcade/arcade.txt"
     paths.write_text(paths.read_text().replace("\n/", "\n../"))
@@ -53,6 +57,9 @@ def drive(folder):
 def film(folder):
     lines, n = ["pad 0 connect western sticks", "run 110"], 0
     for button, frames, *held in TAKE:
+        if button == "CARD":
+            lines.append("poke fake_state 6")
+            button = ""
         if button:
             lines.append(f"pad 0 press {button}")
         for k in range(round(frames / EVERY)):

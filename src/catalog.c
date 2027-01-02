@@ -12,13 +12,17 @@ item_t items[MAX_ITEMS + SETTINGS];
 section_t sections[MAX_SECTIONS + 1];
 uint8_t section_count, games_end;
 bool silent;
+uint8_t idle_minutes = 1;
 
 static uint8_t item_count;
 static uint8_t in_order[MAX_ITEMS]; // 0, 1, 2...: the sections of arcade.txt are pieces of it
 static uint8_t favorites[MAX_FAVORITES], recent[MAX_RECENT + 1];
 
 // The strings, one after the other
+#ifndef POOL
 #define POOL 14000
+#endif
+#define INFO 512 // At its end, while they're loaded: one program's text file
 static char pool[POOL];
 static uint16_t pool_used;
 
@@ -45,7 +49,7 @@ bool catalog_same(const char *a, const char *b) {
 }
 
 static const char *keep(const char *s, uint16_t n) {
-    if (!n || pool_used + n + 1 > POOL) return "";
+    if (!n || pool_used + n + 1 > POOL - INFO) return "";
     char *to = pool + pool_used;
     memcpy(to, s, n);
     to[n] = '\0';
@@ -100,11 +104,12 @@ void catalog_path(char *path, const item_t *it, const char *end) {
 
 // Reads its text file. False if it's not to be shown
 static bool describe(item_t *it) {
-    static char own[512], path[MAX_PATH]; // arcade.txt is in the other one
+    char *const own = pool + POOL - INFO, *const path = text + TEXT; // arcade.txt is in front of that
+    _Static_assert(TEXT + MAX_PATH <= SCRATCH, "The path doesn't fit");
     static const char *const names[] = {"title", "about", "players", "genre", "year", "by"};
     const char **const values[] = {&it->title, &it->about, &it->players, &it->genre, &it->year, &it->by};
     catalog_path(path, it, ".txt");
-    read_file(path, own, sizeof(own));
+    read_file(path, own, INFO);
     char *at = own, *line;
     while ((line = next_line(&at))) {
         if (*line == '#') continue;
@@ -124,7 +129,7 @@ static bool describe(item_t *it) {
 
 // Adds it where it belongs in the section, by title
 static void add(section_t *s, const char *folder, const char *file) {
-    if (item_count == MAX_ITEMS || pool_used + 200 > POOL) return;
+    if (item_count == MAX_ITEMS || pool_used + 200 > POOL - INFO) return;
     item_t it = {folder, keep(file, strlen(file)), "", "", "", "", "", "", false, false, false};
     uint16_t before = pool_used;
     if (!describe(&it)) {
@@ -365,7 +370,10 @@ void catalog_describe_settings(void) {
     for (uint8_t i = 0; i < item_count; ++i) favorites |= items[i].favorite;
     bool played = sections[RECENT].count;
     set(SETTING_CARD, "ROM:card.cov", "Arcade card", "Write an NFC card that brings you back here from any game", "A: write");
+    set(SETTING_READ, "ROM:read.cov", "What's on a card?", "Shows which game an NFC card has, without starting it", "A: look");
     set(SETTING_SOUND, "ROM:sound.cov", silent ? "Sounds: off" : "Sounds: on", "The sounds of this menu. The games have their own", "A: change");
+    set(SETTING_COVERS, "ROM:covers.cov", !idle_minutes ? "Covers go by: off" : idle_minutes == 1 ? "Covers go by: 1 min" : "Covers go by: 5 min",
+        "The show when nobody touches anything for a while", "A: change");
     set(SETTING_FAVORITES, "ROM:hearts.cov", "Clear favorites", favorites ? "Takes the heart off all games" : "There are none", favorites ? "A: clear" : "");
     set(SETTING_RECENT, "ROM:recent.cov", "Clear recent", played ? "Forgets what was played last" : "There are none", played ? "A: clear" : "");
 }
@@ -374,22 +382,25 @@ void catalog_settings(bool cards) {
     static uint8_t list[SETTINGS];
     for (uint8_t i = 0; i < SETTINGS; ++i) list[i] = MAX_ITEMS + i;
     games_end = section_count;
-    sections[section_count++] = (section_t){"\x0F", list + !cards, SETTINGS - !cards};
+    sections[section_count++] = (section_t){"\x0F", list + (cards ? 0 : SETTING_SOUND), SETTINGS - (cards ? 0 : SETTING_SOUND)};
     read_file(folder_of("settings.txt"), text, TEXT);
     char *at = text, *line;
     while ((line = next_line(&at))) {
         if (!compare(line, "sound: on")) silent = false;
         if (!compare(line, "sound: off")) silent = true;
+        if (!compare(line, "covers: off")) idle_minutes = 0;
+        if (!compare(line, "covers: 1")) idle_minutes = 1;
+        if (!compare(line, "covers: 5")) idle_minutes = 5;
     }
     catalog_describe_settings();
 }
 
-void catalog_silence(bool to) {
-    silent = to;
-    const char *s = to ? "sound: off\n" : "sound: on\n";
+void catalog_save_settings(void) {
+    strcpy(text, silent ? "sound: off\n" : "sound: on\n");
+    strcat(text, !idle_minutes ? "covers: off\n" : idle_minutes == 1 ? "covers: 1\n" : "covers: 5\n");
     int fd = open(folder_of("settings.txt"), O_WRONLY | O_CREAT | O_TRUNC);
     if (fd < 0) return; // A full or locked drive: until it's off, it's as if
-    write(fd, s, strlen(s));
+    write(fd, text, strlen(text));
     close(fd);
 }
 

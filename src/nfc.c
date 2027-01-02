@@ -161,6 +161,11 @@ void nfc_cancel(void) {
     command(CMD_CANCEL);
 }
 
+void nfc_look(void) {
+    listening = state != CARD_READY;
+    if (!listening && !reading && !card_left) command(CMD_READ);
+}
+
 static nfc_event_t arm(void) {
     armed = true;
     writing_for = 0;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the covers of the settings: images/card.cov, sound.cov, hearts.cov and recent.cov. Needs Pillow."""
+"""Draws the covers of the settings: images/card.cov, read.cov, sound.cov, covers.cov, hearts.cov and recent.cov. Needs Pillow."""
 import math
 import tempfile
 from pathlib import Path
@@ -48,10 +48,36 @@ def card(d):
     waves(d, 102, 58, CYAN, 14)
 
 
+def read(d):
+    """A blank card under a magnifying glass"""
+    d.rounded_rectangle(at(30, 30, 106, 82), 7 * Z, fill=WHITE)
+    d.rounded_rectangle(at(30, 30, 106, 44), 7 * Z, fill=AMBER)
+    d.rectangle(at(30, 39, 106, 48), fill=AMBER)
+    for y, x in ((57, 74), (66, 62)):
+        d.rounded_rectangle(at(38, y, x, y + 4), 2 * Z, fill=(168, 160, 196))
+    d.line(at(112, 80, 128, 96), fill=AMBER, width=9 * Z)
+    d.ellipse(at(76, 44, 118, 86), fill=CYAN)
+    d.ellipse(at(81, 49, 113, 81), fill=DARK)
+    for box in ((89, 55, 105, 65),):  # A question mark
+        d.arc(at(*box), 180, 90, fill=WHITE, width=3 * Z)
+    d.line(at(97, 63, 97, 69), fill=WHITE, width=3 * Z)
+    d.ellipse(at(95, 72, 99, 76), fill=WHITE)
+
+
 def sound(d):
     d.rectangle(at(42, 48, 58, 72), fill=AMBER)
     d.polygon(at(56, 48, 80, 30, 80, 90, 56, 72), fill=AMBER)
     waves(d, 80, 60, CYAN, 14)
+
+
+def covers(d):
+    """Three covers in a row, and an arrow under them"""
+    for x, y, w, h, color in ((18, 36, 34, 27, (120, 60, 130)), (108, 36, 34, 27, (120, 60, 130)), (54, 26, 52, 42, AMBER)):
+        d.rounded_rectangle(at(x, y, x + w, y + h), 3 * Z, fill=color)
+    d.rectangle(at(58, 30, 102, 64), fill=DARK)
+    d.polygon(at(73, 37, 91, 47, 73, 57), fill=CYAN)
+    d.rectangle(at(40, 84, 106, 88), fill=CYAN)
+    d.polygon(at(104, 76, 120, 86, 104, 96), fill=CYAN)
 
 
 def hearts(d):
@@ -72,7 +98,7 @@ def recent(d):
     d.ellipse(at(x - 4, y - 4, x + 4, y + 4), fill=RED)
 
 
-for draw in (card, sound, hearts, recent):
+for draw in (card, read, sound, covers, hearts, recent):
     img, d = sheet()
     draw(d)
     with tempfile.TemporaryDirectory() as folder:

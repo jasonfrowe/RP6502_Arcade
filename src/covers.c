@@ -182,7 +182,7 @@ static bool read_colors(slot_t *s) {
 }
 
 bool covers_load(void) {
-    static char path[MAX_PATH];
+    char *const path = scratch;
     if (!reading) {
         slot_t *s = next_waiting();
         if (!s) return false;
